@@ -1,0 +1,10 @@
+# Backend / Web-UI only — subset of requirements.txt for the Docker image.
+# The voice listener, HUD and desktop capabilities (audio, brightness,
+# windows, clipboard, screenshots) need the host desktop and are NOT
+# installed here, because they cannot run inside a container.
+fastapi>=0.110.0
+uvicorn>=0.22.0
+requests>=2.31.0
+ddgs>=9.14.4
+psutil>=5.9.0
+numpy>=1.24.0

@@ -14,10 +14,12 @@ Most features work without an LLM through deterministic local parsers. Features 
 - Move and close existing windows through KWin D-Bus
 - Follow-up window commands: "move it right", "send it back", "close it again"
 - Open multiple apps in one command: "open Firefox left and Discord right"
+- Run several actions in order with one voice or text command, such as "close Terminal, open WhatsApp and set the volume to 30 percent"
 - ⚡ Unknown apps and URLs are resolved via LLM fallback
 
 **Audio and media**
 - Control system volume, per-app volume and media playback
+- Switch audio output/input device and control microphone volume/mute from the dashboard (running streams move along)
 - Control Spotify through the Spotify Web API
 
 **Notes**
@@ -29,12 +31,15 @@ Most features work without an LLM through deterministic local parsers. Features 
 
 **Tasks and calendar**
 - Create timers, tasks and reminders with due dates
-- ⚡ Query Google Calendar and create events by voice (requires LLM for natural language dates)
+- Google Tasks merged into the task list; tasks created in the dashboard are saved to Google Tasks (local fallback)
+- Query Google Calendar and create events by voice using locally parsed dates and times
 
 **System**
 - Adjust monitor brightness through `ddcutil` and DDC/CI
 - Search files and folders by name, type and time range
 - Ask for system information: RAM, CPU, disk, battery, top processes
+- Dashboard top bar shows connection state and current download; the system details show GPU load, VRAM, temperatures, power and network (IP, link speed, ping)
+- Gaming mode stops the local model servers to free the GPU and can launch programs such as Steam minimized (`GAMING_LAUNCH`)
 - Query weather through `wttr.in`
 
 **Web and screen**
@@ -52,7 +57,7 @@ Most features work without an LLM through deterministic local parsers. Features 
 - Save custom URL aliases and command shortcuts without restarting
 - Push-to-talk with the right Ctrl key
 - Optional wake word mode with openWakeWord, VAD and a small PyQt HUD
-- Fully local AI stack: [Piper](https://github.com/rhasspy/piper) for TTS, `whisper.cpp` or Ollama for STT, Ollama or `llama.cpp` for LLM
+- Fully local AI stack with [Piper](https://github.com/rhasspy/piper) for TTS, `whisper.cpp` for STT, and Ollama or `llama.cpp` for LLM
 
 ## Requirements
 
@@ -64,7 +69,7 @@ Install the system dependencies on Fedora:
 sudo dnf install playerctl pipewire-utils qt6-qttools ddcutil ffmpeg espeak-ng lsof wl-clipboard libnotify grim
 ```
 
-`ffmpeg` includes `ffplay` which is used for TTS audio playback. On Fedora it requires [RPM Fusion](https://rpmfusion.org/).
+Piper audio plays through `paplay`. The fallback uses `espeak-ng`.
 
 For push-to-talk hotkeys:
 
@@ -112,6 +117,14 @@ PIPER_MODEL_EN=~/.local/share/piper/en_US-lessac-medium.onnx
 PIPER_MODEL_DE=~/.local/share/piper/de_DE-thorsten-medium.onnx
 ```
 
+Optional fine-tuning (empty = the voice's defaults):
+
+```env
+PIPER_LENGTH_SCALE=0.92   # speaking speed, lower = faster
+PIPER_NOISE_SCALE=0.6     # intonation variation
+PIPER_NOISE_W=0.8         # rhythm variation between words
+```
+
 ### Speech-to-Text
 
 Run [whisper.cpp](https://github.com/ggml-org/whisper.cpp) locally, no API key needed. See [Local AI Setup](#local-ai-setup) for the setup command. 
@@ -149,7 +162,7 @@ The script will:
 - start the FastAPI backend on `http://127.0.0.1:8000`
 - start the voice listener
 - start the reminder daemon
-- optionally start local `llama-server` or `whisper-server` if configured
+- optionally start local `llama-server` or `whisper-server` if configured; leftover instances that no longer serve the port (e.g. from a killed launcher) are stopped first, and servers that ignore SIGTERM are force-stopped after ~3 s
 
 Open the web UI:
 
@@ -157,7 +170,21 @@ Open the web UI:
 http://127.0.0.1:8000
 ```
 
-The web UI has three tabs: **Commands** (quick tiles, suggestions, cheat sheet), **Logs** (full command history with filtering and delete), and **Settings** (configure LLM, STT, TTS, HUD, integrations and more without editing `.env` manually).
+The web UI has four pages: **Dashboard** (cards for applications, focus/timer, weather, calendar, tasks, habits, transit, inbox/parcels and media; quick tiles and command box in the top bar), **Notes**, **Logs** (full command history with filtering and delete), and **Settings** (configure LLM, STT, TTS, HUD, integrations and more without editing `.env` manually). See [docs/DASHBOARD.md](docs/DASHBOARD.md).
+
+### Docker (backend + web UI)
+
+Prefer containers? A Docker image runs the backend and web UI without a local Python setup:
+
+```bash
+cp .env.example .env          # then edit it for your LLM/keys
+docker compose up --build
+# open http://localhost:8000
+```
+
+Only the web UI and text/LLM capabilities run in the container — voice, the HUD and
+desktop control (audio, brightness, windows, clipboard, screen) need the host desktop
+and require a native `./run.sh` install. See [docs/DOCKER.md](docs/DOCKER.md) for details.
 
 ## Configuration
 
@@ -234,6 +261,7 @@ More details are in `docs/LOCAL_AI.md`.
 open Firefox left
 öffne Firefox links
 open Firefox left and Discord right
+schließe Terminal, öffne WhatsApp und stell die Lautstärke auf 30 Prozent
 move it back
 volume 50
 play playlist Chill
@@ -246,7 +274,7 @@ show me the arch wiki
 what's on the screen?
 ```
 
-See `docs/COMMANDS.md` for a longer command list.
+See [Command examples](docs/COMMANDS.md#command-sequences) for more examples and sequencing rules.
 
 ## Custom Apps, URLs and Shortcuts
 

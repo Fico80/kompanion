@@ -1,0 +1,20 @@
+# Keep the build context small and never ship secrets/runtime data
+.git/
+venv/
+data/
+models/
+.env
+*.log
+**/__pycache__/
+*.pyc
+*.pyo
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+tests/
+docs/
+.github/
+.agents/
+.codex/
+.vscode/
+.idea/

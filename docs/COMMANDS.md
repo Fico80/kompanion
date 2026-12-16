@@ -30,6 +30,22 @@ schiebe es zurück
 schließe alle Fenster
 ```
 
+## Command Sequences
+
+Use a single opening verb for an app list. Give each new action its own verb when mixing commands. A sequence can contain more than two actions.
+
+```text
+öffne Firefox und Discord
+schließe Terminal und öffne WhatsApp
+schließe Terminal, öffne WhatsApp und stell die Lautstärke auf 30 Prozent
+stell die Lautstärke auf 30 Prozent und danach stell die Helligkeit auf 60 Prozent
+close Terminal and then open WhatsApp
+```
+
+The assistant executes the steps in order and reports the result without an added pause after the last step. It asks before starting if a step is unclear. A confirmation or file selection pauses the sequence until you answer. If a step fails during execution, the assistant stops and reports the steps already completed.
+
+An ordinary “und” inside dictated text is part of the text. To continue after dictation, say “nächster Befehl” or “next command”. In a typed command, you can also use a semicolon followed by the next command.
+
 ## Audio and Media
 
 ```text

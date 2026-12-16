@@ -7,23 +7,23 @@ The assistant is split into explicit capability modules. There is no manifest sy
 ```text
 backend/capabilities/
 ├── spotify/     # Spotify search and playback control
-├── audio/       # app volume, global audio and media control
+├── audio/       # app volume, global audio and media control; devices.py = output/input switch + mic
 ├── brightness/  # ddcutil monitor brightness
 ├── clipboard/   # wl-paste/wl-copy plus text tasks via LLM
 ├── calendar/    # Google Calendar queries and event creation
 ├── notes/       # save, search and summarize notes
 ├── search/      # file search and file deletion
 ├── shortcuts/   # URL and shortcut sequence management
-├── system/      # RAM, CPU, disk, battery and process checks
+├── system/      # RAM, CPU, disk, battery and process checks; hardware.py = GPU + network stats
 ├── weather/     # weather via wttr.in
 ├── timer/       # duration based reminders
-├── tasks/       # add, query, complete, reopen and delete tasks
+├── tasks/       # add, query, complete, reopen and delete tasks; google.py = Google Tasks
 ├── windows/     # move, close and active-window context
 ├── browser/     # web search via ddgs, heuristic ranker, auto-open URL
 └── screen/      # Wayland screenshot (grim) + vision LLM query
 ```
 
-`backend/parser.py` imports these parsers directly so command priority stays predictable. `spotify` stays before `audio`, so song requests are not swallowed by generic media control. `system` stays before timer and task parsing, so short queries such as "battery" and "CPU usage" resolve locally. `calendar` stays after clipboard and before weather, so appointment questions are not displaced by general day or today wording. `browser` stays after weather so weather questions are not sent to web search.
+`backend/parser.py` imports these parsers directly so command priority stays predictable. Spotify, focus and timer parsing precede generic audio control. System queries run after audio and brightness, and before tasks. Calendar parsing precedes weather and browser search.
 
 ## Shared Modules
 
@@ -37,7 +37,7 @@ New modules should use these constants instead of rebuilding paths relative to `
 
 `backend/shared/config.py` contains shared parser helpers such as app loading and window placement extraction.
 
-`backend/shared/numbers.py` contains `_parse_number()` for converting spoken number words ("five", "fünf") to integers, used by the timer parser.
+`backend/shared/numbers.py` contains `parse_number()` for converting spoken number words ("five", "fünf") to integers, used by the timer parser.
 
 OAuth routes stay in `backend/main.py`. OAuth clients and token handling live under `backend/auth/`. The calendar capability owns only parsing and execution of calendar actions.
 
@@ -66,6 +66,10 @@ Before the normal parse and execute pipeline, `backend/main.py` handles stateful
 - **Clarification**: appends missing parameters to the original command and parses it again.
 - **Selection**: lets the user choose by ordinal after multiple file search matches.
 
+### Command sequences
+
+`parse_command_sequence()` identifies boundaries and parses each clause through the single-command pipeline without invoking the LLM. It preserves the shorthand handled by `multi_open`. `backend/main.py` checks the parsed steps before executing a mixed sequence, then resumes from the current step after confirmations or selections. The mixed sequence adds no fixed delay. App lists and saved shortcuts wait only between steps.
+
 ## Command Logs and Settings API
 
 `backend/memory.py` stores every executed command in the `history` SQLite table via `log_command()`. Three functions expose the log data: `get_logs(limit)`, `delete_log(id)`, `clear_logs()`.
@@ -86,7 +90,7 @@ The settings whitelist in `main.py` (`_SETTINGS_KEYS`) controls which `.env` key
 
 The frontend is served from `static/` and split into:
 
-- `static/js/` — ES modules: `main.js` (entry), `commands.js`, `logs.js`, `settings.js`, `tabs.js`, `api.js`, `templates.js`, `ui.js`, `lib/dom.js`, `lib/storage.js`, `data/quickCommands.js`, `data/cheatSheet.js`
+- `static/js/` — ES modules for commands, notes, activity, logs, settings and shared UI. The dashboard uses `dashboard/` for its scheduler and layout and `widgets/` for individual cards.
 - `static/css/foundation/` — tokens, base, layout, responsive, animations
 - `static/css/components/` — one file per UI component
 
@@ -94,7 +98,7 @@ The frontend is served from `static/` and split into:
 
 `scripts/listener.py` speaks selected actions back to the user using [Piper](https://github.com/rhasspy/piper) for local neural TTS. `espeak-ng` is the fallback when no Piper model is configured.
 
-Actions that trigger TTS: `query_calendar`, `query_weather`, `query_system`, `query_spotify`, `save_note`, `clipboard_task`, `query_shortcut_suggestions`, `save_shortcut_sequence`, `search_files`, `select_item`, `needs_clarification`, `undo`, `close_all_windows`, `confirm`, `add_task`, `query_tasks`, `complete_task`, `query_notes`, `voice_recall`.
+The listener speaks selected responses such as queries and clarification prompts. The current action list is `_SPEAK_ACTIONS` in `scripts/listener.py`. It also speaks mixed command-sequence results and prompts to continue a sequence.
 
 ## HUD And Session Mode
 

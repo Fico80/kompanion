@@ -134,8 +134,15 @@ WHISPER_LANGUAGE=en
 LLM_BASE_URL=http://127.0.0.1:8080/v1
 LLM_MODEL=local
 
-# No GROQ_API_KEY or LLM_API_KEY required for local mode.
+# Local servers in this example do not require API keys.
 ```
+
+Groq is an optional cloud provider. For Groq speech-to-text, configure
+`STT_BASE_URL=https://api.groq.com/openai/v1` and put your Groq key in
+`STT_API_KEY`. Leave `WHISPER_BASE_URL` empty to select the cloud transcription
+endpoint. For Groq as the language model provider, set the same base URL in
+`LLM_BASE_URL`, put your Groq key in `LLM_API_KEY`, and select a model with
+`LLM_MODEL`.
 
 ## Auto-Start Behavior
 
