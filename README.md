@@ -368,6 +368,16 @@ Run tests:
 python3 -m unittest discover -s tests -p 'test_*.py'
 ```
 
+Lint (bug checks only, config in `ruff.toml`):
+
+```bash
+pip install -r requirements-dev.txt
+ruff check .
+```
+
+Both run automatically on GitHub for every push (`.github/workflows/tests.yml`).
+Dependency versions are pinned in `requirements.lock`; see its header for how to update them.
+
 Compile-check the main Python files:
 
 ```bash

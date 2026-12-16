@@ -806,7 +806,7 @@ def main():
     if args.cli:
         print(f"--- CLI Mode: Executing '{args.cli}' ---")
         parsed = parse_command(args.cli)
-        print(f"Parsed Intent:")
+        print("Parsed Intent:")
         for k, v in parsed.items():
             print(f"  {k}: {v}")
         print("-" * 40)

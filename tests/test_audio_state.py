@@ -1,6 +1,5 @@
 """Dashboard volume poll: one wpctl call, pactl only as fallback."""
 import os
-import subprocess
 import sys
 import unittest
 from types import SimpleNamespace

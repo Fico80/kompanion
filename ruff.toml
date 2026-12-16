@@ -1,0 +1,16 @@
+# Lint for real bugs only (unused names, undefined names, syntax errors,
+# common bug patterns) — no style rules. Run: ruff check .
+target-version = "py312"
+extend-exclude = ["venv", "models", "data"]
+
+[lint]
+select = ["F", "E9", "B"]
+ignore = [
+    "B904",  # raise ... from err inside except — style, not a bug here
+    "B905",  # zip(strict=) — not needed
+    "B017",  # assertRaises(Exception) in a few tests
+]
+
+[lint.per-file-ignores]
+# lambdas there are called within the same loop iteration
+"tests/test_command_sequence.py" = ["B023"]

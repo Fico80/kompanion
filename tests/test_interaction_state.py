@@ -4,6 +4,7 @@ import sys
 import tempfile
 import threading
 import unittest
+from unittest import mock
 
 sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), "../backend")))
 
@@ -13,6 +14,7 @@ memory._DB_PATH = os.path.join(tempfile.mkdtemp(), "test_interaction_state.db")
 memory.init_db()
 
 import main  # noqa: E402  (imported after the DB path patch)
+import parser as command_parser  # noqa: E402  (backend/parser.py)
 
 
 class TestGlobalStateLock(unittest.TestCase):
@@ -31,6 +33,12 @@ class TestGlobalStateLock(unittest.TestCase):
 
         self._orig_exec = main.execute_parsed_intent
         main.execute_parsed_intent = fake_exec
+
+        # Unmatched commands ("ja" without a pending question) would otherwise
+        # reach the real LLM from .env — slow and not what is tested here.
+        llm = mock.patch.object(command_parser, "_parse_with_llm", return_value=None)
+        llm.start()
+        self.addCleanup(llm.stop)
 
     def tearDown(self):
         main.execute_parsed_intent = self._orig_exec

@@ -104,7 +104,6 @@ def query_weather(city: str | None, aspect: str | None = None,
         feels = cur["FeelsLikeC"]
         humidity = cur["humidity"]
         wind = cur["windspeedKmph"]
-        desc_raw = cur["weatherDesc"][0]["value"]
         desc = _local_desc(cur, response_lang)
 
         requested_day_index = 2 if day == "day_after_tomorrow" else 1 if day == "tomorrow" else 0
