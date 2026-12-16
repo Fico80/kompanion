@@ -167,7 +167,7 @@ class GamingTests(unittest.TestCase):
         from api.controls import router
         app=FastAPI()
         app.include_router(router)
-        client=TestClient(app)
+        client=TestClient(app, base_url="http://127.0.0.1:8000")
         with find_patched(return_value=[]):
             self.assertFalse(client.get('/api/gaming').json()['enabled'])
             self.assertTrue(client.post('/api/gaming', json={'enabled':True}).json()['enabled'])

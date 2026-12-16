@@ -213,7 +213,7 @@ class EndpointTests(unittest.TestCase):
             warnings.simplefilter("ignore")
             from fastapi.testclient import TestClient
         import main
-        cls.client = TestClient(main.app)
+        cls.client = TestClient(main.app, base_url="http://127.0.0.1:8000")
 
     def test_invalid_task_due_rejected(self):
         self.assertEqual(self.client.post("/api/tasks", json={"text": "x", "due": "morgen"}).status_code, 400)

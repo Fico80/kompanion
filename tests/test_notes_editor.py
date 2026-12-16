@@ -117,7 +117,7 @@ class NotesEndpointTests(unittest.TestCase):
         from api.content import router
         app = FastAPI()
         app.include_router(router)
-        client = TestClient(app)
+        client = TestClient(app, base_url="http://127.0.0.1:8000")
         self.assertEqual(client.post('/api/notes', json={'content': ''}).status_code, 422)
         with patch.object(notes, 'write_note_file', return_value={'name': 'test.md'}) as save:
             self.assertEqual(client.post('/api/notes', json={'content': '# Test'}).status_code, 200)

@@ -2,8 +2,12 @@
 
 The Docker image runs the **FastAPI backend and the web UI**. The dashboard is
 available on the host at `http://localhost:8000`. The Compose example publishes
-port 8000 on all host interfaces. For localhost-only access, change the
-port mapping in `docker-compose.yml` to `127.0.0.1:8000:8000`.
+port 8000 on localhost only, because the API has no login and the Settings tab
+manages credentials. To reach it from another device anyway, change the port
+mapping to `8000:8000` **and** list the name you open it with in
+`ASSISTANT_ALLOWED_HOSTS` (e.g. `ASSISTANT_ALLOWED_HOSTS=192.168.1.20`) and
+`ASSISTANT_CORS_ORIGINS` (e.g. `http://192.168.1.20:8000`); otherwise the
+backend answers 403. Anyone on that network can then control it.
 It is meant for people who want to try Kompanion's command/web interface without
 setting up a Python environment on their host.
 

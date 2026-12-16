@@ -125,7 +125,7 @@ class CommandSequenceExecutionTests(unittest.TestCase):
     def test_api_runs_the_voice_sequence(self):
         from fastapi.testclient import TestClient
 
-        with TestClient(main.app) as client:
+        with TestClient(main.app, base_url="http://127.0.0.1:8000") as client:
             response = client.post("/api/execute", json={"command": "Schließe Terminal und öffne WhatsApp", "source": "voice"})
         self.assertEqual(response.status_code, 200)
         self.assertTrue(response.json()["result"]["success"])

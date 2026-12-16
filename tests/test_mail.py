@@ -123,7 +123,7 @@ class MailEndpointTests(unittest.TestCase):
             warnings.simplefilter("ignore")
             from fastapi.testclient import TestClient
         import main
-        cls.client = TestClient(main.app)
+        cls.client = TestClient(main.app, base_url="http://127.0.0.1:8000")
 
     def test_invalid_uid_rejected(self):
         with mock.patch.dict(os.environ, {"MAIL_IMAP_HOST": "imap.example.com", "MAIL_USER": "u", "MAIL_PASSWORD": "p"}):

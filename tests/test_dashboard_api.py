@@ -109,7 +109,7 @@ class DashboardEndpointTests(unittest.TestCase):
             warnings.simplefilter("ignore")
             from fastapi.testclient import TestClient
         import main
-        cls.client = TestClient(main.app)
+        cls.client = TestClient(main.app, base_url="http://127.0.0.1:8000")
 
     def test_media_rejects_unknown_action(self):
         self.assertEqual(self.client.post("/api/media/rm").status_code, 400)

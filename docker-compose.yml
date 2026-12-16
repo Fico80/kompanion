@@ -14,7 +14,7 @@ services:
     image: kompanion-backend
     container_name: kompanion
     ports:
-      - "8000:8000"
+      - "127.0.0.1:8000:8000"   # localhost only; for LAN access see docs/DOCKER.md
     volumes:
       # .env is read at startup and written by the Settings tab — keep it writable
       - ./.env:/app/.env

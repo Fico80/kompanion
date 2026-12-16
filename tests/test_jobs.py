@@ -226,7 +226,7 @@ class ApiTests(unittest.TestCase):
 
         app = FastAPI()
         app.include_router(mail_api.router)
-        client = TestClient(app)
+        client = TestClient(app, base_url="http://127.0.0.1:8000")
         with patch.object(store, "update_application", side_effect=ValueError("invalid status")):
             self.assertEqual(client.patch("/api/jobs/1", json={"status": "x"}).status_code, 400)
         with patch.object(store, "update_application", return_value=False):

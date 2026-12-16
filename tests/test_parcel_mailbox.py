@@ -83,7 +83,7 @@ class MailRouterAccountTests(unittest.TestCase):
 
         app = FastAPI()
         app.include_router(mail_api.router)
-        client = TestClient(app)
+        client = TestClient(app, base_url="http://127.0.0.1:8000")
         with patch.dict(os.environ, {**MAIN, **SECOND}, clear=True), \
                 patch.object(mail, "_inbox") as inbox:
             inbox.side_effect = OSError("no network in tests")

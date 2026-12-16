@@ -65,14 +65,15 @@ def _load_env():
 _load_env()
 _secure_sensitive_files()
 
-from fastapi import FastAPI, Request
+from fastapi import FastAPI, HTTPException, Request
 from fastapi.staticfiles import StaticFiles
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import RedirectResponse, HTMLResponse
+from fastapi.responses import RedirectResponse, HTMLResponse, JSONResponse
 from pydantic import BaseModel
 from parser import parse_command, parse_command_sequence
 from executor import execute_parsed_intent
 from shared.i18n import detect_language, lang
+from shared.request_guard import check_request
 import auth.spotify as sp_auth
 import auth.google_calendar as gc_auth
 import memory as mem
@@ -229,6 +230,18 @@ app.add_middleware(
     allow_methods=["*"],
     allow_headers=["*"],
 )
+
+
+# Added after CORS so it runs first: reject foreign hosts and cross-site writes
+# before anything else sees the request (see shared/request_guard.py).
+@app.middleware("http")
+async def _guard_local_api(request: Request, call_next):
+    reason = check_request(
+        request.method, request.headers.get("host"), request.headers.get("origin"), _cors_origins(),
+    )
+    if reason:
+        return JSONResponse({"detail": reason}, status_code=403)
+    return await call_next(request)
 
 @app.post("/api/execute")
 def execute_command(req: CommandRequest):
@@ -593,6 +606,15 @@ _SETTINGS_KEYS: set[str] = {
     "WEATHER_LOCATION", "WEATHER_NAME",
 }
 
+# Never sent to the browser in plain text. GET returns SECRET_MASK for a set
+# value; POSTing the mask back means "unchanged".
+_SECRET_KEYS: set[str] = {
+    "LLM_API_KEY", "STT_API_KEY", "VISION_API_KEY",
+    "SPOTIFY_CLIENT_SECRET", "GOOGLE_CLIENT_SECRET",
+    "MAIL_PASSWORD", "PARCEL_PASSWORD",
+}
+SECRET_MASK = "••••••••"
+
 def _read_env_file() -> dict[str, str]:
     result = {k: "" for k in _SETTINGS_KEYS}
     if not ENV_FILE.exists():
@@ -644,12 +666,24 @@ def _write_env_file(updates: dict[str, str]) -> None:
 
 @app.get("/api/settings")
 def get_settings():
-    return _read_env_file()
+    values = _read_env_file()
+    for key in _SECRET_KEYS & values.keys():
+        if values[key]:
+            values[key] = SECRET_MASK
+    return values
 
 @app.post("/api/settings")
-async def save_settings(request: Request):
-    body = await request.json()
-    updates = {k: str(v).strip() for k, v in body.items() if k in _SETTINGS_KEYS}
+def save_settings(body: dict[str, str | int | float | bool | None]):
+    updates = {}
+    for key, value in body.items():
+        if key not in _SETTINGS_KEYS:
+            continue
+        value = "" if value is None else str(value).strip()
+        if key in _SECRET_KEYS and value == SECRET_MASK:
+            continue  # untouched masked field
+        if "\n" in value or "\r" in value:
+            raise HTTPException(status_code=400, detail=f"{key}: line breaks are not allowed")
+        updates[key] = value
     _write_env_file(updates)
     return {"ok": True}
 
@@ -688,12 +722,6 @@ def memory_notes():
 @app.get("/api/memory/suggestions")
 def memory_suggestions():
     return mem.get_suggestions()
-
-@app.post("/api/kwin_debug")
-async def kwin_debug(request: Request):
-    body = await request.json()
-    print(f"[KWin-Debug] {body.get('data', '')}")
-    return {"ok": True}
 
 # --- Dashboard / web UI routers -----------------------------------------------
 # Structured endpoints for the web UI live in backend/api/ (one router per topic).
