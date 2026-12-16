@@ -8,7 +8,7 @@ sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), "../b
 os.environ.pop("NVIDIA_NIM_API_KEY", None)
 
 import memory  # noqa: E402
-memory._DB_PATH = os.path.join(tempfile.mkdtemp(), "test_features.db")
+memory._DB_PATH = os.path.join(tempfile.mkdtemp(), "test_executors.db")
 memory.init_db()
 
 import main  # noqa: E402  (imports the same `memory` module object)

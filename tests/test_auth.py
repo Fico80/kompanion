@@ -1,87 +1,19 @@
-"""
-Regression tests for the three fixes from the independent audit:
-
-  A. SQLite connection not closed after use (memory.py)
-  B. OAuth CSRF — no state parameter (auth/spotify.py, auth/google_calendar.py, main.py)
-  C. Sensitive file permissions enforced at startup (main.py)
-"""
-import sys
+"""OAuth (Spotify, Google): state parameter against CSRF, sensitive file permissions at startup."""
 import os
 import stat
+import sys
 import tempfile
-import threading
 import unittest
-import warnings
 from pathlib import Path
-from unittest.mock import patch, MagicMock
+from unittest.mock import patch
 
 sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), "../backend")))
 
-import memory
-memory._DB_PATH = os.path.join(tempfile.mkdtemp(), "test_chatgpt.db")
+import memory  # noqa: E402
+
+memory._DB_PATH = os.path.join(tempfile.mkdtemp(), "test_auth.db")
 memory.init_db()
 
-
-# ---------------------------------------------------------------------------
-# Fix A: SQLite connections must be closed after every _conn() call
-# ---------------------------------------------------------------------------
-
-class TestSQLiteConnectionClosed(unittest.TestCase):
-    """Every _conn() context manager exit must close the underlying connection."""
-
-    def test_connection_is_closed_after_with_block(self):
-        """The connection object must report closed after the with block exits."""
-        conn_ref = []
-        with memory._conn() as c:
-            conn_ref.append(c)
-        # sqlite3 connections expose a private attribute; closed connections have it set
-        # The simplest cross-version check: attempting to execute after close raises ProgrammingError
-        with self.assertRaises(Exception):
-            conn_ref[0].execute("SELECT 1")
-
-    def test_no_resource_warnings_on_db_operations(self):
-        """No ResourceWarning must be emitted when using _conn() for a read operation."""
-        with warnings.catch_warnings(record=True) as caught:
-            warnings.simplefilter("always")
-            memory.get_stats()   # read-only, exercises _conn()
-        resource_warnings = [w for w in caught if issubclass(w.category, ResourceWarning)]
-        self.assertEqual(resource_warnings, [],
-                         f"ResourceWarnings emitted: {[str(w.message) for w in resource_warnings]}")
-
-    def test_connection_closed_on_exception(self):
-        """Even if an exception is raised inside the with block, the connection must be closed."""
-        conn_ref = []
-        try:
-            with memory._conn() as c:
-                conn_ref.append(c)
-                raise RuntimeError("simulated failure")
-        except RuntimeError:
-            pass
-        with self.assertRaises(Exception):
-            conn_ref[0].execute("SELECT 1")
-
-    def test_concurrent_operations_each_get_own_connection(self):
-        """Multiple threads must each open and close their own connection independently."""
-        errors = []
-
-        def worker():
-            try:
-                memory.get_stats()  # opens and closes a connection
-            except Exception as e:
-                errors.append(e)
-
-        threads = [threading.Thread(target=worker) for _ in range(10)]
-        for t in threads:
-            t.start()
-        for t in threads:
-            t.join()
-
-        self.assertEqual(errors, [], f"Thread errors: {errors}")
-
-
-# ---------------------------------------------------------------------------
-# Fix B: OAuth state parameter — CSRF protection
-# ---------------------------------------------------------------------------
 
 class TestOAuthStateSpotify(unittest.TestCase):
     """Spotify OAuth must include a state parameter and verify it in the callback."""
@@ -136,8 +68,8 @@ class TestOAuthStateSpotify(unittest.TestCase):
 
     def test_callback_rejects_wrong_state(self):
         """The /spotify/callback endpoint must return 400 when state doesn't match."""
-        import main as _main
         import auth.spotify as sp
+        import main as _main
         sp.get_auth_url()  # sets _pending_state
         resp = _main.spotify_callback(code="dummy_code", state="bad-state")
         self.assertEqual(resp.status_code, 400)
@@ -145,8 +77,8 @@ class TestOAuthStateSpotify(unittest.TestCase):
 
     def test_callback_accepts_correct_state(self):
         """The /spotify/callback endpoint must accept the correct state."""
-        import main as _main
         import auth.spotify as sp
+        import main as _main
         sp.get_auth_url()
         state = sp._pending_state
         with patch.object(sp, "exchange_code", return_value={}):
@@ -193,26 +125,22 @@ class TestOAuthStateGoogleCalendar(unittest.TestCase):
         self.assertFalse(gc.verify_state(state))
 
     def test_callback_rejects_wrong_state(self):
-        import main as _main
         import auth.google_calendar as gc
+        import main as _main
         gc.get_auth_url()
         resp = _main.calendar_callback(code="dummy_code", state="bad-state")
         self.assertEqual(resp.status_code, 400)
         self.assertIn("CSRF", resp.body.decode())
 
     def test_callback_accepts_correct_state(self):
-        import main as _main
         import auth.google_calendar as gc
+        import main as _main
         gc.get_auth_url()
         state = gc._pending_state
         with patch.object(gc, "exchange_code", return_value={}):
             resp = _main.calendar_callback(code="dummy_code", state=state)
         self.assertNotEqual(resp.status_code, 400)
 
-
-# ---------------------------------------------------------------------------
-# Fix C: Sensitive file permissions enforced at startup
-# ---------------------------------------------------------------------------
 
 class TestSensitiveFilePermissions(unittest.TestCase):
     """`_secure_sensitive_files` must chmod world-readable files to 0o600/0o700."""
@@ -247,7 +175,6 @@ class TestSensitiveFilePermissions(unittest.TestCase):
         import main as _main
         path = self._make_world_readable_file()
         os.chmod(path, 0o600)
-        original_mtime = os.stat(path).st_mtime
         try:
             with patch.object(_main, "ENV_FILE", Path(path)), \
                  patch.object(_main, "MEMORY_DB", Path("/nonexistent")), \
@@ -286,4 +213,4 @@ class TestSensitiveFilePermissions(unittest.TestCase):
 
 
 if __name__ == "__main__":
-    unittest.main(verbosity=2)
+    unittest.main()

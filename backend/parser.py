@@ -558,42 +558,42 @@ def _parse_single_command(text: str, *, allow_llm: bool = True) -> dict:
     if audio:
         return done(audio, "audio")
 
-    # 3. Monitor brightness/contrast — ddcutil
+    # 4. Monitor brightness/contrast — ddcutil
     brightness = parse_brightness(text_lower)
     if brightness:
         return done(brightness, "brightness")
 
-    # 4. System queries
+    # 5. System queries
     system = parse_system_query(text_lower)
     if system:
         return done(system, "system")
 
-    # 5a. Bewerbungen ("was gibt's Neues bei meinen Bewerbungen") — before mail: the answer comes from mails
+    # 6. Bewerbungen ("was gibt's Neues bei meinen Bewerbungen") — before mail: the answer comes from mails
     jobs = parse_jobs(text_lower)
     if jobs:
         return done(jobs, "jobs")
 
-    # 5a. E-Mail ("welche neuen Mails", "was steht in der Mail von Max")
+    # 6a. E-Mail ("welche neuen Mails", "was steht in der Mail von Max")
     mail = parse_mail(text_lower, text)
     if mail:
         return done(mail, "mail")
 
-    # 5c. Öffis ("wann fährt die U2")
+    # 6b. Öffis ("wann fährt die U2")
     transit = parse_transit(text_lower)
     if transit:
         return done(transit, "transit")
 
-    # 5d. Gewohnheiten ("Sport erledigt") — only for known habit names, before tasks
+    # 6c. Gewohnheiten ("Sport erledigt") — only for known habit names, before tasks
     habit = parse_habit(text_lower)
     if habit:
         return done(habit, "habit")
 
-    # 5b. Aufgaben / Todos (datumsbasiert oder ohne Frist — vor Kalender)
+    # 7. Aufgaben / Todos (datumsbasiert oder ohne Frist — vor Kalender)
     task = parse_task(text_lower, text)
     if task:
         return done(task, "task")
 
-    # 6. Config: URL speichern / Shortcut anlegen oder löschen
+    # 8. Config: URL speichern / Shortcut anlegen oder löschen
     config_url = parse_config_url_save(text_lower, text)
     if config_url:
         return done(config_url, "config_url")
@@ -606,67 +606,67 @@ def _parse_single_command(text: str, *, allow_llm: bool = True) -> dict:
     if config_sc_del:
         return done(config_sc_del, "config_shortcut_delete")
 
-    # 7. Voice notes — "Notiz: ..." / "Merke ..." / "Notiere ..."
+    # 9. Voice notes — "Notiz: ..." / "Merke ..." / "Notiere ..."
     note = parse_note(text)
     if note:
         return done(note, "notiz")
 
-    # 7b. Wissenssuche über gespeicherte Notizen (vor Clipboard & Dateisuche)
+    # 9a. Wissenssuche über gespeicherte Notizen (vor Clipboard & Dateisuche)
     knowledge = parse_knowledge_query(text_lower, text)
     if knowledge:
         return done(knowledge, "wissen")
 
-    # 7. Clipboard tasks — "Übersetze das", "Fasse zusammen", "Erkläre das", "Verbessere das"
+    # 10. Clipboard tasks — "Übersetze das", "Fasse zusammen", "Erkläre das", "Verbessere das"
     clipboard = parse_clipboard(text)
     if clipboard:
         return done(clipboard, "clipboard")
 
-    # 8. Calendar event creation — before query so "erstelle Termin" isn't misrouted
+    # 11. Calendar event creation — before query so "erstelle Termin" isn't misrouted
     cal_create = parse_create_calendar(text_lower, text)
     if cal_create:
         return done(cal_create, "kalender_neu")
 
-    # 9. Calendar queries
+    # 12. Calendar queries
     calendar = parse_calendar_query(text_lower)
     if calendar:
         return done(calendar, "kalender")
 
-    # 10. Weather queries
+    # 13. Weather queries
     weather = parse_weather_query(text_lower, text)
     if weather:
         return done(weather, "wetter")
 
-    # 11. Browser
+    # 14. Browser
     browser = parse_browser(text)
     if browser:
         return done(browser, "browser")
 
-    # 12. File search
+    # 15. File search
     file_search = parse_file_search(text)
     if file_search:
         return done(file_search, "suche")
 
-    # 13. Screen vision
+    # 16. Screen vision
     screen = parse_screen_vision(text)
     if screen:
         return done(screen, "screen")
 
-    # 14. Move existing window
+    # 17. Move existing window
     move = parse_move_window(text_lower, text)
     if move:
         return done(move, "move")
 
-    # 14. Close app — "schließe Firefox", "beende VS Code"
+    # 18. Close app — "schließe Firefox", "beende VS Code"
     close = parse_close_app(text_lower)
     if close:
         return done(close, "close")
 
-    # 15. Shortcuts (shortcuts.json — user-editable)
+    # 19. Shortcuts (shortcuts.json — user-editable)
     shortcut = parse_shortcut(text_lower)
     if shortcut:
         return done(shortcut, "shortcut")
 
-    # 14. Sequence suggestions & shortcut save
+    # 20. Sequence suggestions & shortcut save
     save = parse_shortcut_save(text_lower)
     if save:
         return done(save, "shortcut_save")
@@ -674,17 +674,17 @@ def _parse_single_command(text: str, *, allow_llm: bool = True) -> dict:
     if suggestion:
         return done(suggestion, "suggestion")
 
-    # 15. Multi-open: "öffne X [placement] und Y [placement]"
+    # 21. Multi-open: "öffne X [placement] und Y [placement]"
     multi = _parse_multi_open(text)
     if multi:
         return done(multi, "multi")
 
-    # 16. Regex — known apps/urls/folders
+    # 22. Regex — known apps/urls/folders
     result = _parse_regex(text)
     if result.get("_confident"):
         return done(result, "regex")
 
-    # 17. LLM — fallback for unrecognized commands
+    # 23. LLM — fallback for unrecognized commands
     llm_result = _parse_with_llm(text) if allow_llm else None
     if llm_result:
         return done(llm_result, "llm")
