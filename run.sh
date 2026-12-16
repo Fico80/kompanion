@@ -36,7 +36,7 @@ source venv/bin/activate
 
 # Install/update dependencies only when requirements changed
 REQ_HASH_FILE="venv/.requirements.sha256"
-REQ_HASH="$(sha256sum requirements.txt | awk '{print $1}')"
+REQ_HASH="$(sha256sum requirements.lock | awk '{print $1}')"
 OLD_REQ_HASH=""
 if [ -f "$REQ_HASH_FILE" ]; then
     OLD_REQ_HASH="$(cat "$REQ_HASH_FILE")"
@@ -46,9 +46,10 @@ if [ "$REQ_HASH" != "$OLD_REQ_HASH" ]; then
     echo "[*] Installing/updating Python dependencies..."
     pip install --upgrade pip -q
     # openwakeword needs --no-deps: tflite-runtime is unavailable on Python 3.13+
-    # We use the ONNX backend (onnxruntime) which is installed via requirements.txt
-    pip install openwakeword --no-deps --no-warn-conflicts -q
-    pip install -r requirements.txt --no-warn-conflicts -q
+    # We use the ONNX backend (onnxruntime) which is installed via requirements.lock
+    pip install openwakeword==0.6.0 --no-deps --no-warn-conflicts -q
+    # Exact, tested versions — an upstream release can't break a fresh start
+    pip install -r requirements.lock --no-warn-conflicts -q
     printf "%s\n" "$REQ_HASH" > "$REQ_HASH_FILE"
 else
     echo "[*] Python dependencies unchanged."
