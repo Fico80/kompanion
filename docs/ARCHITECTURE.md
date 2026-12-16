@@ -96,9 +96,9 @@ The frontend is served from `static/` and split into:
 
 ## TTS
 
-`scripts/listener.py` speaks selected actions back to the user using [Piper](https://github.com/rhasspy/piper) for local neural TTS. `espeak-ng` is the fallback when no Piper model is configured.
+The listener (`scripts/voice/tts.py`) speaks selected actions back to the user using [Piper](https://github.com/rhasspy/piper) for local neural TTS. `espeak-ng` is the fallback when no Piper model is configured.
 
-The listener speaks selected responses such as queries and clarification prompts. The current action list is `_SPEAK_ACTIONS` in `scripts/listener.py`. It also speaks mixed command-sequence results and prompts to continue a sequence.
+The listener speaks selected responses such as queries and clarification prompts. The current action list is `_SPEAK_ACTIONS` in `scripts/voice/assistant.py`. It also speaks mixed command-sequence results and prompts to continue a sequence.
 
 ## HUD And Session Mode
 
@@ -130,7 +130,7 @@ Wake-word mode transitions:
 
 ## Local Voice Commands
 
-Some voice commands are handled locally in `scripts/listener.py` and never reach the backend or LLM:
+Some voice commands are handled locally by the listener (`scripts/voice/commands.py`) and never reach the backend or LLM:
 
 - **Sleep**: ends the active wake-word session.
 - **Wait**: keeps the session open for a moment.

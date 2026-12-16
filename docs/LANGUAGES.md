@@ -214,7 +214,7 @@ Run:
 
 ```bash
 python3 -m unittest tests/test_parser.py tests/test_executors.py
-python3 -m py_compile backend/parser.py backend/executor.py backend/main.py backend/capabilities/*/parser.py backend/capabilities/*/executor.py scripts/listener.py
+python3 -m py_compile backend/parser.py backend/executor.py backend/main.py backend/capabilities/*/parser.py backend/capabilities/*/executor.py scripts/listener.py scripts/voice/*.py
 ```
 
 ## Planned Language File Layout

@@ -6,7 +6,7 @@ import unittest
 os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), "../scripts")))
 
-import listener  # noqa: E402
+from voice import commands, wakeword  # noqa: E402
 
 # Shortened versions of real transcripts that were executed as commands.
 OVERHEARD = [
@@ -31,12 +31,12 @@ class OverheardConversationTests(unittest.TestCase):
     def test_real_conversations_are_rejected(self):
         for text in OVERHEARD:
             with self.subTest(text=text[:40]):
-                self.assertTrue(listener.is_overheard_conversation(text))
+                self.assertTrue(commands.is_overheard_conversation(text))
 
     def test_normal_commands_pass(self):
         for text in COMMANDS:
             with self.subTest(text=text):
-                self.assertFalse(listener.is_overheard_conversation(text))
+                self.assertFalse(commands.is_overheard_conversation(text))
 
     def test_long_note_dictation_passes(self):
         dictation = [
@@ -49,42 +49,42 @@ class OverheardConversationTests(unittest.TestCase):
         ]
         for text in dictation:
             with self.subTest(text=text[:40]):
-                self.assertFalse(listener.is_overheard_conversation(text))
+                self.assertFalse(commands.is_overheard_conversation(text))
 
     def test_empty_is_not_conversation(self):
-        self.assertFalse(listener.is_overheard_conversation(""))
+        self.assertFalse(commands.is_overheard_conversation(""))
 
     def test_word_limit_is_configurable(self):
-        self.assertTrue(listener.is_overheard_conversation("öffne bitte jetzt sofort Firefox", max_words=3))
+        self.assertTrue(commands.is_overheard_conversation("öffne bitte jetzt sofort Firefox", max_words=3))
         os.environ["WAKE_MAX_COMMAND_WORDS"] = "3"
         try:
-            self.assertTrue(listener.is_overheard_conversation("öffne bitte jetzt sofort Firefox"))
+            self.assertTrue(commands.is_overheard_conversation("öffne bitte jetzt sofort Firefox"))
         finally:
             del os.environ["WAKE_MAX_COMMAND_WORDS"]
 
 
 class LocalControlPhraseTests(unittest.TestCase):
     def test_short_phrases_still_work(self):
-        self.assertTrue(listener.is_wait_command("Moment bitte"))
-        self.assertTrue(listener.is_wait_command("warte kurz"))
-        self.assertTrue(listener.is_repeat_command("nochmal"))
-        self.assertTrue(listener.is_repeat_command("mach das noch mal"))
+        self.assertTrue(commands.is_wait_command("Moment bitte"))
+        self.assertTrue(commands.is_wait_command("warte kurz"))
+        self.assertTrue(commands.is_repeat_command("nochmal"))
+        self.assertTrue(commands.is_repeat_command("mach das noch mal"))
 
     def test_phrases_inside_long_sentences_are_ignored(self):
-        self.assertFalse(listener.is_wait_command("ja warte mal einen Moment ich muss kurz mit ihm reden"))
-        self.assertFalse(listener.is_repeat_command("das Spiel haben wir dann nochmal verloren gegen die anderen"))
+        self.assertFalse(commands.is_wait_command("ja warte mal einen Moment ich muss kurz mit ihm reden"))
+        self.assertFalse(commands.is_repeat_command("das Spiel haben wir dann nochmal verloren gegen die anderen"))
 
 
 class RecordCapTests(unittest.TestCase):
     def test_default_record_cap_is_short(self):
         os.environ.pop("WAKE_MAX_RECORD_SECONDS", None)
-        thread = listener.WakeWordThread()
+        thread = wakeword.WakeWordThread()
         self.assertEqual(thread.max_record_blocks, int(60 * 1000 / thread.BLOCK_MS))
 
     def test_record_cap_from_env(self):
         os.environ["WAKE_MAX_RECORD_SECONDS"] = "8"
         try:
-            thread = listener.WakeWordThread()
+            thread = wakeword.WakeWordThread()
             self.assertEqual(thread.max_record_blocks, 100)
         finally:
             del os.environ["WAKE_MAX_RECORD_SECONDS"]

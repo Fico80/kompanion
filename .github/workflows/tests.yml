@@ -12,7 +12,7 @@ jobs:
   test:
     runs-on: ubuntu-latest
     env:
-      QT_QPA_PLATFORM: offscreen   # listener.py imports PyQt6, no display here
+      QT_QPA_PLATFORM: offscreen   # the listener (scripts/voice) imports PyQt6, no display here
     steps:
       - uses: actions/checkout@v4
 

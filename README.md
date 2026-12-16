@@ -387,7 +387,8 @@ python3 -m py_compile \
   backend/main.py \
   backend/capabilities/*/parser.py \
   backend/capabilities/*/executor.py \
-  scripts/listener.py
+  scripts/listener.py \
+  scripts/voice/*.py
 ```
 
 For manual parser checks, use examples from `docs/COMMANDS.md`.
