@@ -1,0 +1,115 @@
+/* Widget: tasks. */
+
+/* -- Tasks ----------------------------------------------------------- */
+
+.task-add {
+    display: flex;
+    gap: 8px;
+}
+
+.task-list {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    list-style: none;
+}
+
+.task-item {
+    align-items: center;
+    border-radius: 8px;
+    display: flex;
+    gap: 10px;
+    padding: 6px 4px;
+    transition: background var(--transition-speed), opacity var(--transition-speed);
+}
+
+.task-item:hover {
+    background: rgba(255, 255, 255, 0.025);
+}
+
+.task-check {
+    background: transparent;
+    border: 1.5px solid rgba(255, 255, 255, 0.28);
+    border-radius: 50%;
+    cursor: pointer;
+    height: 18px;
+    transition: border-color var(--transition-speed), background var(--transition-speed);
+    width: 18px;
+}
+
+.task-check:hover {
+    border-color: var(--success-color);
+}
+
+.task-text {
+    flex: 1;
+    font-size: 0.88rem;
+    min-width: 0;
+    overflow-wrap: anywhere;
+}
+
+.task-due {
+    background: rgba(255, 255, 255, 0.05);
+    border-radius: 10px;
+    color: var(--text-secondary);
+    font-size: 0.7rem;
+    padding: 2px 8px;
+}
+
+.task-due.is-overdue {
+    background: rgba(239, 68, 68, 0.1);
+    color: #fca5a5;
+}
+
+.task-item.is-done {
+    opacity: 0.55;
+}
+
+.task-item.is-done .task-check {
+    background: var(--success-color);
+    border-color: var(--success-color);
+}
+
+.task-item.is-done .task-text {
+    text-decoration: line-through;
+}
+
+.task-undo {
+    background: none;
+    border: none;
+    color: var(--accent-color);
+    cursor: pointer;
+    font-size: 0.76rem;
+    font-weight: 600;
+}
+
+.task-check {
+    flex: 0 0 18px;
+}
+
+.task-check.is-readonly {
+    border-style: dashed;
+    cursor: default;
+    display: inline-block;
+}
+
+/* Google Tasks source badge */
+.task-source {
+    background: rgba(66, 133, 244, 0.18);
+    border: 1px solid rgba(66, 133, 244, 0.35);
+    border-radius: 5px;
+    color: #93b4f8;
+    flex: 0 0 auto;
+    font-size: 0.66rem;
+    font-weight: 700;
+    line-height: 1;
+    padding: 2px 5px;
+}
+
+.task-hint {
+    margin-top: 6px;
+}
+
+.task-hint a {
+    color: var(--accent-color);
+}

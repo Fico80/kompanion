@@ -1,0 +1,52 @@
+/* Tile editor dialog. */
+
+.tile-dialog {
+    background: #111827;
+    border: 1px solid var(--button-border);
+    border-radius: 14px;
+    box-shadow: 0 30px 60px rgba(0, 0, 0, 0.55);
+    color: var(--text-primary);
+    margin: auto;
+    max-width: calc(100vw - 32px);
+    padding: 22px;
+    width: 440px;
+}
+
+.tile-dialog::backdrop {
+    backdrop-filter: blur(3px);
+    background: rgba(5, 8, 16, 0.6);
+}
+
+.tile-dialog form {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+}
+
+.tile-dialog-title {
+    font-family: var(--font-heading);
+    font-size: 1.05rem;
+}
+
+.tile-dialog-field {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+}
+
+.tile-dialog-field > span {
+    color: var(--text-secondary);
+    font-size: 0.78rem;
+    font-weight: 600;
+}
+
+.tile-dialog-field em {
+    font-weight: 400;
+}
+
+.tile-dialog-actions {
+    display: flex;
+    gap: 8px;
+    justify-content: flex-end;
+    margin-top: 4px;
+}

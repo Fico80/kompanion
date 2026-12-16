@@ -1,0 +1,344 @@
+/* Widget: media (now playing + control-centre style bars for volume, microphone, brightness). */
+
+/* Blurred cover behind the whole card, so the card takes the song's colours. */
+.dash-card--media {
+    position: relative;
+}
+
+.dash-card--media::before {
+    background: var(--cover, none) center / cover;
+    content: "";
+    filter: blur(36px) saturate(1.3);
+    inset: -40px;
+    opacity: 0.28;
+    pointer-events: none;
+    position: absolute;
+    transition: opacity 0.6s ease;
+}
+
+.dash-card--media.is-idle::before {
+    opacity: 0;
+}
+
+.dash-card--media > * {
+    position: relative;   /* above the blurred background */
+}
+
+/* Two columns wide: now playing left, volume/brightness bars right. */
+.dash-card--media .card-body {
+    align-items: center;
+    display: grid;
+    gap: 28px;
+    grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr);
+}
+
+/* Narrow windows (2-column grid): stacked again, smaller cover so three bar rows fit. */
+@media (max-width: 1400px) {
+    .dash-card--media .card-body {
+        align-content: space-between;
+        gap: 12px;
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    .dash-card--media .media-art {
+        height: 76px;
+        width: 76px;
+    }
+
+    .dash-card--media .ctrl-bar,
+    .dash-card--media .ctrl-mute,
+    .dash-card--media .ctrl-device {
+        height: 34px;
+    }
+
+    .dash-card--media .ctrl-mute {
+        flex-basis: 34px;
+    }
+}
+
+/* -- Now playing -------------------------------------------------------- */
+
+.media-now {
+    align-items: center;
+    display: grid;
+    gap: 16px;
+    grid-template-columns: auto minmax(0, 1fr);
+}
+
+.media-art {
+    background: linear-gradient(135deg, rgba(99, 102, 241, 0.3), rgba(34, 211, 238, 0.18)) center / cover;
+    border-radius: 10px;
+    box-shadow: 0 10px 24px rgba(0, 0, 0, 0.35);
+    height: 112px;
+    width: 112px;
+}
+
+.media-art:not(.has-art)::after {
+    align-items: center;
+    color: rgba(255, 255, 255, 0.45);
+    content: "♪";
+    display: flex;
+    font-size: 2rem;
+    height: 100%;
+    justify-content: center;
+}
+
+.media-info {
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+    min-width: 0;
+}
+
+.media-title,
+.media-artist {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.media-title {
+    font-size: 1.02rem;
+    font-weight: 600;
+}
+
+.media-artist {
+    color: var(--text-secondary);
+    font-size: 0.82rem;
+    min-height: 1.1em;
+}
+
+.dash-card--media.is-idle .media-title {
+    color: var(--text-secondary);
+    font-weight: 500;
+}
+
+.media-progress {
+    background: rgba(255, 255, 255, 0.1);
+    border-radius: 2px;
+    height: 4px;
+    margin-top: 6px;
+    overflow: hidden;
+}
+
+.media-progress-bar {
+    background: linear-gradient(90deg, var(--primary-color), var(--accent-color));
+    height: 100%;
+    transition: width 1s linear;
+    width: 0;
+}
+.media-bottom {
+    display: flex;
+    margin-top: 8px;
+}
+
+.media-controls {
+    align-items: center;
+    display: flex;
+    gap: 6px;
+}
+
+/* -- Control-centre bars ------------------------------------------------ */
+
+.ctrl-bars {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+.ctrl-row {
+    display: flex;
+    gap: 8px;
+}
+
+.ctrl-row--split > .ctrl-bar {
+    flex: 1;
+}
+
+.ctrl-bar {
+    background: rgba(255, 255, 255, 0.07);
+    border: 1px solid rgba(255, 255, 255, 0.06);
+    border-radius: 12px;
+    cursor: ew-resize;
+    flex: 1;
+    height: 38px;
+    overflow: hidden;
+    position: relative;
+    transition: border-color var(--transition-speed), opacity var(--transition-speed);
+}
+
+.ctrl-bar:hover,
+.ctrl-bar:focus-within {
+    border-color: rgba(34, 211, 238, 0.35);
+}
+
+.ctrl-bar.is-disabled {
+    cursor: default;
+    opacity: 0.45;
+}
+
+.ctrl-bar.is-busy {
+    opacity: 0.7;
+}
+
+.ctrl-bar-fill {
+    background: linear-gradient(90deg, rgba(99, 102, 241, 0.75), rgba(34, 211, 238, 0.65));
+    inset: 0 auto 0 0;
+    position: absolute;
+    transition: width 0.12s ease-out;
+    width: calc(var(--val) * 1%);
+}
+
+.ctrl-bar-label,
+.ctrl-bar-value {
+    align-items: center;
+    display: flex;
+    font-size: 0.8rem;
+    gap: 7px;
+    pointer-events: none;
+    position: absolute;
+    text-shadow: 0 1px 3px rgba(0, 0, 0, 0.45);
+    top: 50%;
+    transform: translateY(-50%);
+}
+
+.ctrl-bar-label {
+    font-weight: 600;
+    left: 12px;
+}
+
+.ctrl-bar-label svg {
+    height: 15px;
+    width: 15px;
+}
+
+.ctrl-bar-value {
+    font-variant-numeric: tabular-nums;
+    right: 12px;
+}
+
+/* The real input covers the whole bar but is invisible: drag anywhere. */
+.ctrl-bar input[type="range"] {
+    cursor: inherit;
+    height: 100%;
+    inset: 0;
+    margin: 0;
+    opacity: 0;
+    position: absolute;
+    width: 100%;
+}
+
+.ctrl-mute {
+    align-items: center;
+    background: rgba(255, 255, 255, 0.07);
+    border: 1px solid rgba(255, 255, 255, 0.06);
+    border-radius: 12px;
+    color: var(--text-primary);
+    cursor: pointer;
+    display: inline-flex;
+    flex: 0 0 38px;
+    height: 38px;
+    justify-content: center;
+    transition: background var(--transition-speed), color var(--transition-speed);
+}
+
+.ctrl-mute svg {
+    height: 17px;
+    width: 17px;
+}
+
+.ctrl-mute:hover {
+    background: rgba(255, 255, 255, 0.12);
+}
+
+.ctrl-mute.is-muted {
+    background: rgba(239, 68, 68, 0.18);
+    color: #fca5a5;
+}
+
+/* -- Device chips (audio output / microphone) -------------------------- */
+
+.ctrl-device {
+    align-items: center;
+    background: rgba(255, 255, 255, 0.07);
+    border: 1px solid rgba(255, 255, 255, 0.06);
+    border-radius: 12px;
+    color: var(--text-secondary);
+    cursor: pointer;
+    display: flex;
+    flex: 0 0 148px;
+    font-size: 0.78rem;
+    gap: 7px;
+    height: 38px;
+    min-width: 0;
+    padding: 0 22px 0 10px;
+    position: relative;
+    transition: background var(--transition-speed), border-color var(--transition-speed), opacity var(--transition-speed);
+}
+
+/* Chevron: there is a list to pick from. */
+.ctrl-device::after {
+    border-bottom: 1.5px solid currentColor;
+    border-right: 1.5px solid currentColor;
+    content: "";
+    height: 5px;
+    opacity: 0.7;
+    position: absolute;
+    right: 10px;
+    top: calc(50% - 4px);
+    transform: rotate(45deg);
+    width: 5px;
+}
+
+.ctrl-device:hover,
+.ctrl-device:focus-within {
+    background: rgba(255, 255, 255, 0.12);
+    border-color: rgba(34, 211, 238, 0.35);
+    color: var(--text-primary);
+}
+
+.ctrl-device.is-single {
+    cursor: default;
+    padding-right: 10px;
+}
+
+.ctrl-device.is-single::after {
+    display: none;
+}
+
+.ctrl-device.is-disabled {
+    opacity: 0.45;
+}
+
+.ctrl-device.is-busy {
+    opacity: 0.6;
+}
+
+.ctrl-device-icon {
+    display: inline-flex;
+    flex: none;
+}
+
+.ctrl-device-icon svg {
+    height: 15px;
+    width: 15px;
+}
+
+.ctrl-device-name {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+/* Native select over the whole chip, invisible: native list + keyboard support. */
+.ctrl-device select {
+    appearance: none;
+    color-scheme: dark;
+    cursor: inherit;
+    font: inherit;
+    height: 100%;
+    inset: 0;
+    opacity: 0;
+    position: absolute;
+    width: 100%;
+}

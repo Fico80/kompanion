@@ -1,12 +1,9 @@
-// Command execution, keyboard history and suggestion tiles.
+// Command execution and keyboard history for the command input.
 
-import { executeBackendCommand, fetchSuggestions } from "./api.js";
-import { CHEAT_SHEET } from "./data/cheatSheet.js";
-import { QUICK_COMMANDS } from "./data/quickCommands.js";
-import { qs, qsa, on, setHtml } from "./lib/dom.js";
+import { executeBackendCommand } from "./api.js";
+import { qs, on } from "./lib/dom.js";
 import { readJson, writeJson } from "./lib/storage.js";
 import { showAlert, setLoading } from "./ui.js";
-import { cheatCard, commandTile, emptyState, suggestionTile } from "./templates.js";
 
 const MAX_HISTORY = 8;
 const HISTORY_KEY = "assistant_history";
@@ -16,14 +13,58 @@ let historyIndex   = -1;
 
 export function initCommands() {
     commandHistory = readJson(HISTORY_KEY, []);
-    _renderStaticContent();
     _bindInput();
-    _bindCommandTiles(document);
-    loadSuggestions();
+    _bindCommandBox();
+}
+
+// -- Collapsible command box (icon top right) -------------------------
+// Opening it also shows the panel with "Meine Kacheln" + "Oft benutzt" (tiles.js).
+
+export function openCommandBox() {
+    qs("#command-box").classList.add("is-open");
+    qs("#command-toggle").setAttribute("aria-expanded", "true");
+    qs("#command-input").focus();
+}
+
+export function closeCommandBox() {
+    qs("#command-box").classList.remove("is-open");
+    qs("#command-toggle").setAttribute("aria-expanded", "false");
+    qs("#command-input").blur();
+}
+
+function _isTyping(target) {
+    return target instanceof HTMLElement &&
+        (target.isContentEditable || ["INPUT", "TEXTAREA", "SELECT"].includes(target.tagName));
+}
+
+function _bindCommandBox() {
+    const box = qs("#command-box");
+    on(qs("#command-toggle"), "click", () =>
+        box.classList.contains("is-open") ? closeCommandBox() : openCommandBox());
+
+    on(document, "keydown", (e) => {
+        const ctrlK = (e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k";
+        if (ctrlK || (e.key === "/" && !_isTyping(e.target))) {
+            e.preventDefault();
+            openCommandBox();
+        } else if (e.key === "Escape" && box.classList.contains("is-open") && !document.querySelector("dialog[open]")) {
+            closeCommandBox();
+        }
+    });
+
+    // Click elsewhere closes it, unless something is typed or a dialog opened from the
+    // panel ("Neue Kachel") is in use.
+    on(document, "pointerdown", (e) => {
+        if (box.classList.contains("is-open") && !box.contains(e.target) && !e.target.closest("dialog")
+                && !qs("#command-input").value.trim()) {
+            closeCommandBox();
+        }
+    });
 }
 
 // ── Public ────────────────────────────────────────────────────────
 
+/** Runs a command and notifies widgets via the "command-executed" event. */
 export async function executeCommand(text) {
     const command = text.trim();
     if (!command) return;
@@ -38,31 +79,19 @@ export async function executeCommand(text) {
         if (result.success) {
             showAlert("success", result.message, stage, action);
             _addToHistory(command, "success", stage, action);
-            document.getElementById("command-input").value = "";
+            qs("#command-input").value = "";
         } else {
             showAlert("error", result.message, stage, action);
             _addToHistory(command, "error", stage, action);
         }
+        document.dispatchEvent(new CustomEvent("command-executed", { detail: { command, action, result } }));
     } catch (err) {
-        showAlert("error", `Connection error: ${err.message}. Is the backend running?`);
+        showAlert("error", `Verbindungsfehler: ${err.message}. Läuft das Backend?`);
         _addToHistory(command, "error");
     } finally {
         setLoading(false);
         historyIndex = -1;
     }
-}
-
-export async function loadSuggestions() {
-    try {
-        _renderSuggestions(await fetchSuggestions());
-    } catch (_) { /* backend not ready yet */ }
-}
-
-// -- Static content -------------------------------------------------
-
-function _renderStaticContent() {
-    setHtml(qs("#quick-tiles"), QUICK_COMMANDS.map(commandTile).join(""));
-    setHtml(qs("#cheat-sheet"), CHEAT_SHEET.map(cheatCard).join(""));
 }
 
 // -- Input binding --------------------------------------------------
@@ -87,16 +116,6 @@ function _bindInput() {
     });
 }
 
-function _bindCommandTiles(root) {
-    qsa(".tile[data-command]", root).forEach(tile => {
-        on(tile, "click", () => {
-            const cmd = tile.getAttribute("data-command");
-            qs("#command-input").value = cmd;
-            executeCommand(cmd);
-        });
-    });
-}
-
 // -- Keyboard history ----------------------------------------------
 
 function _addToHistory(command, status, stage, action) {
@@ -117,17 +136,4 @@ function _navigate(direction) {
         else if (historyIndex === 0) { historyIndex = -1; input.value = ""; return; }
     }
     if (historyIndex >= 0) input.value = commandHistory[historyIndex].command;
-}
-
-// -- Suggestions ----------------------------------------------------
-
-function _renderSuggestions(suggestions) {
-    const container = qs("#suggestion-tiles");
-    if (!suggestions?.length) {
-        setHtml(container, emptyState("Suggestions appear automatically after repeated commands."));
-        return;
-    }
-
-    setHtml(container, suggestions.map(suggestionTile).join(""));
-    _bindCommandTiles(container);
 }

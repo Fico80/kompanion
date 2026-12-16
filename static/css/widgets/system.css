@@ -1,0 +1,117 @@
+/* Widget: system stats (top bar + expanded view). */
+
+/* -- System meters --------------------------------------------------- */
+
+.meter {
+    align-items: center;
+    display: grid;
+    gap: 10px;
+    grid-template-columns: 36px minmax(0, 1fr) auto;
+}
+
+.meter-name {
+    color: var(--text-secondary);
+    font-size: 0.76rem;
+    font-weight: 600;
+}
+
+.meter-bar {
+    background: rgba(255, 255, 255, 0.06);
+    border-radius: 3px;
+    height: 6px;
+    overflow: hidden;
+}
+
+.meter-bar > div {
+    background: linear-gradient(90deg, var(--accent-color), var(--primary-color));
+    height: 100%;
+    transition: width 0.6s ease, background 0.6s ease;
+    width: 0;
+}
+
+.meter.is-high .meter-bar > div {
+    background: linear-gradient(90deg, #f59e0b, var(--error-color));
+}
+
+.meter-value {
+    font-size: 0.76rem;
+    font-variant-numeric: tabular-nums;
+    min-width: 92px;
+    text-align: right;
+}
+
+/* Expanded view */
+.sys-expanded {
+    display: grid;
+    gap: 28px;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+}
+
+.sys-meters {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+}
+
+.proc-table {
+    border-collapse: collapse;
+    font-size: 0.84rem;
+    width: 100%;
+}
+
+.proc-table th {
+    color: var(--text-secondary);
+    font-size: 0.72rem;
+    font-weight: 600;
+    padding: 4px 8px;
+    text-align: left;
+}
+
+.proc-table td {
+    border-top: 1px solid var(--border-color);
+    font-variant-numeric: tabular-nums;
+    padding: 6px 8px;
+}
+
+/* -- GPU + network (expanded view) ------------------------------------- */
+
+.sys-gpu-name {
+    margin-top: -4px;
+}
+
+.sys-subhead {
+    color: var(--text-secondary);
+    font-size: 0.72rem;
+    font-weight: 600;
+    letter-spacing: 0.06em;
+    margin: 8px 0 0;
+    text-transform: uppercase;
+}
+
+.net-list {
+    display: grid;
+    font-size: 0.84rem;
+    gap: 6px 16px;
+    grid-template-columns: auto minmax(0, 1fr);
+    margin: 0;
+}
+
+.net-list dt {
+    color: var(--text-secondary);
+}
+
+.net-list dd {
+    font-variant-numeric: tabular-nums;
+    margin: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.net-status.is-ok {
+    color: var(--success-color);
+}
+
+.net-status.is-bad {
+    color: var(--error-color);
+}

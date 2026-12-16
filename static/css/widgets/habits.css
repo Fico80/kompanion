@@ -1,0 +1,99 @@
+/* Widget: habits. */
+
+.habit-list {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    list-style: none;
+}
+
+.habit-row {
+    align-items: center;
+    display: grid;
+    gap: 10px;
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    padding: 3px 0;
+}
+
+.habit-check,
+.habit-cell {
+    align-items: center;
+    background: transparent;
+    border: 1.5px solid rgba(255, 255, 255, 0.28);
+    border-radius: 6px;
+    color: #fff;
+    cursor: pointer;
+    display: inline-flex;
+    font-size: 0.75rem;
+    font-weight: 700;
+    height: 20px;
+    justify-content: center;
+    transition: background var(--transition-speed), border-color var(--transition-speed);
+    width: 20px;
+}
+
+.habit-check:hover,
+.habit-cell:hover {
+    border-color: var(--success-color);
+}
+
+.habit-row.is-done .habit-check,
+.habit-cell.is-done {
+    background: var(--success-color);
+    border-color: var(--success-color);
+}
+
+.habit-name {
+    font-size: 0.88rem;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.habit-row.is-done .habit-name {
+    color: var(--text-secondary);
+}
+
+.habit-streak {
+    color: #fdba74;
+    font-size: 0.75rem;
+    white-space: nowrap;
+}
+
+/* Expanded */
+.habit-add {
+    display: flex;
+    gap: 8px;
+}
+
+.habit-icon-input {
+    flex: 0 0 56px;
+    text-align: center;
+}
+
+.habit-grid {
+    border-collapse: collapse;
+    width: 100%;
+}
+
+.habit-grid th {
+    color: var(--text-secondary);
+    font-size: 0.72rem;
+    font-weight: 600;
+    padding: 6px;
+}
+
+.habit-grid td {
+    border-top: 1px solid var(--border-color);
+    padding: 8px 6px;
+    text-align: center;
+}
+
+.habit-grid td.habit-name {
+    text-align: left;
+}
+
+.habit-grid .habit-cell {
+    height: 24px;
+    width: 24px;
+}

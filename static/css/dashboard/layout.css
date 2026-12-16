@@ -1,0 +1,96 @@
+/* Dashboard layout: the card zones, centred. Own tiles + "Oft benutzt" live in the
+   command panel (top bar, see components/command-box.css). The max width keeps the cards
+   the size they had next to the old 280 px tiles column on a 1920 px screen. */
+
+.dash-layout {
+    margin-inline: auto;
+    max-width: 1570px;
+}
+
+/* -- Zones: Jetzt / Heute / Eingang (no visible headings, aria-label only) -- */
+
+.dash-zones {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    min-width: 0;
+}
+
+.zone {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+}
+
+.zone-grid {
+    display: grid;
+    gap: 14px;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+
+/* Fixed compact heights keep the page calm; ⤢ opens the full view. */
+.zone[data-zone="now"] .dash-card   { height: 176px; }
+.zone[data-zone="today"] .dash-card { height: 290px; }
+.zone[data-zone="inbox"] .dash-card { height: 300px; }
+
+@media (max-width: 1400px) {
+    .zone-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+}
+
+/* -- Großansicht ---------------------------------------------------------- */
+
+.expand-dialog {
+    background: #0f1626;
+    border: 1px solid var(--button-border);
+    border-radius: 16px;
+    box-shadow: 0 30px 70px rgba(0, 0, 0, 0.6);
+    color: var(--text-primary);
+    display: none;
+    flex-direction: column;
+    gap: 14px;
+    margin: auto;
+    max-height: 86vh;
+    max-width: calc(100vw - 48px);
+    padding: 20px 24px;
+    width: 980px;
+}
+
+.expand-dialog[open] {
+    display: flex;
+}
+
+.expand-dialog::backdrop {
+    backdrop-filter: blur(4px);
+    background: rgba(5, 8, 16, 0.65);
+}
+
+.expand-head {
+    align-items: center;
+    display: flex;
+    justify-content: space-between;
+}
+
+.expand-title {
+    font-family: var(--font-heading);
+    font-size: 1.15rem;
+}
+
+.expand-body {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    min-height: 0;
+    overflow-y: auto;
+    padding-right: 4px;
+    scrollbar-color: rgba(255, 255, 255, 0.14) transparent;
+    scrollbar-width: thin;
+}
+
+/* Fresh element per opening (dashboard/expand.js), laid out like the body. */
+.expand-content {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+}

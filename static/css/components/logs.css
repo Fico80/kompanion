@@ -146,3 +146,18 @@
     color: #fca5a5;
     transform: scale(1.04);
 }
+
+.log-understood {
+    color: var(--text-secondary);
+    font-size: 0.72rem;
+    max-width: 260px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.log-rerun-btn:hover {
+    background: rgba(34, 211, 238, 0.12);
+    border-color: rgba(34, 211, 238, 0.28);
+    color: #67e8f9;
+}

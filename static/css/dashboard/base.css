@@ -1,0 +1,252 @@
+/* Shared dashboard building blocks: card shell, inputs, buttons, hints. */
+
+.dash-card {
+    background: linear-gradient(180deg, rgba(255, 255, 255, 0.045), rgba(255, 255, 255, 0.015));
+    border: 1px solid var(--button-border);
+    border-radius: 14px;
+    box-shadow: 0 14px 30px rgba(0, 0, 0, 0.18);
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+    min-width: 0;
+    overflow: hidden;
+}
+
+/* Empty cards ("Keine Termine.") step back so cards with content stand out;
+   hover / keyboard focus brings them back to full strength. */
+.dash-card {
+    transition: opacity 0.25s ease, box-shadow 0.25s ease;
+}
+
+.dash-card.is-empty {
+    box-shadow: none;
+    opacity: 0.5;
+}
+
+.dash-card.is-empty:hover,
+.dash-card.is-empty:focus-within {
+    opacity: 1;
+}
+
+.dash-card.is-empty .card-body > .empty-history {
+    margin: auto;
+    place-items: center;
+    text-align: center;
+}
+
+/* Card header: title (opens Großansicht) · meta · actions · ⤢ */
+.card-head {
+    align-items: center;
+    display: flex;
+    flex: 0 0 auto;
+    gap: 8px;
+    padding: 14px 18px 8px;
+}
+
+.card-title {
+    background: none;
+    border: none;
+    color: var(--text-secondary);
+    font-family: var(--font-heading);
+    font-size: 0.72rem;
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    padding: 0;
+    text-transform: uppercase;
+    white-space: nowrap;
+}
+
+button.card-title {
+    cursor: pointer;
+}
+
+button.card-title:hover {
+    color: var(--text-primary);
+}
+
+.card-meta {
+    align-items: center;
+    color: var(--text-secondary);
+    display: flex;
+    flex: 1;
+    font-size: 0.72rem;
+    gap: 8px;
+    min-width: 0;
+    overflow: hidden;
+    white-space: nowrap;
+}
+
+.card-actions:empty {
+    display: none;
+}
+
+.card-expand {
+    background: none;
+    border: 1px solid transparent;
+    border-radius: 6px;
+    color: var(--text-secondary);
+    cursor: pointer;
+    font-size: 0.85rem;
+    line-height: 1;
+    opacity: 0.55;
+    padding: 4px 6px;
+    transition: opacity var(--transition-speed), background var(--transition-speed);
+}
+
+.dash-card:hover .card-expand {
+    opacity: 1;
+}
+
+.card-expand:hover {
+    background: var(--button-surface-hover);
+    color: var(--text-primary);
+}
+
+.card-body {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    gap: 10px;
+    min-height: 0;
+    overflow-y: auto;
+    padding: 4px 18px 16px;
+    scrollbar-color: rgba(255, 255, 255, 0.12) transparent;
+    scrollbar-width: thin;
+}
+
+
+.dash-meta {
+    color: var(--text-secondary);
+    font-size: 0.72rem;
+}
+
+.dash-link {
+    color: var(--accent-color);
+    font-size: 0.78rem;
+    font-weight: 600;
+    text-decoration: none;
+}
+
+.dash-link:hover {
+    text-decoration: underline;
+}
+
+.count-badge {
+    background: rgba(34, 211, 238, 0.14);
+    border-radius: 10px;
+    color: #67e8f9;
+    font-family: var(--font-body);
+    font-size: 0.7rem;
+    letter-spacing: 0;
+    margin-left: 4px;
+    padding: 1px 7px;
+}
+
+.dash-label {
+    color: var(--text-secondary);
+    font-family: var(--font-heading);
+    font-size: 0.72rem;
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    text-transform: uppercase;
+    white-space: nowrap;
+}
+
+.dash-input {
+    background: rgba(255, 255, 255, 0.04);
+    border: 1px solid var(--button-border);
+    border-radius: 8px;
+    color: var(--text-primary);
+    font-family: var(--font-body);
+    font-size: 0.86rem;
+    min-height: 34px;
+    min-width: 0;
+    outline: none;
+    padding: 6px 10px;
+    transition: border-color var(--transition-speed), background var(--transition-speed);
+    width: 100%;
+}
+
+.dash-input:focus {
+    background: rgba(255, 255, 255, 0.06);
+    border-color: var(--border-color-focus);
+}
+
+.icon-btn {
+    align-items: center;
+    background: var(--button-surface);
+    border: 1px solid var(--button-border);
+    border-radius: 8px;
+    color: var(--text-primary);
+    cursor: pointer;
+    display: inline-flex;
+    flex: 0 0 auto;
+    font-size: 0.95rem;
+    height: 34px;
+    justify-content: center;
+    transition: background var(--transition-speed), border-color var(--transition-speed), transform var(--transition-speed);
+    width: 34px;
+}
+
+.icon-btn:hover:not(:disabled) {
+    background: rgba(34, 211, 238, 0.08);
+    border-color: rgba(34, 211, 238, 0.28);
+    transform: translateY(-1px);
+}
+
+.icon-btn:disabled {
+    opacity: 0.35;
+}
+
+.icon-btn--primary {
+    background: linear-gradient(135deg, rgba(99, 102, 241, 0.9), rgba(34, 211, 238, 0.8));
+    border-color: rgba(255, 255, 255, 0.14);
+    height: 40px;
+    width: 40px;
+}
+
+
+/* -- Section header with actions (My Tiles) --------------------------- */
+
+.section-header {
+    align-items: center;
+    display: flex;
+    gap: 8px;
+    justify-content: space-between;
+}
+
+.section-actions {
+    display: flex;
+    gap: 6px;
+}
+
+
+.connect-btn {
+    align-self: flex-start;
+    border: none;
+    cursor: pointer;
+    font-family: var(--font-body);
+    background: linear-gradient(135deg, rgba(99, 102, 241, 0.9), rgba(34, 211, 238, 0.8));
+    border-radius: 8px;
+    color: #fff;
+    font-size: 0.8rem;
+    font-weight: 600;
+    padding: 7px 12px;
+    text-decoration: none;
+}
+
+
+.dash-hint {
+    color: var(--text-secondary);
+    font-size: 0.8rem;
+    line-height: 1.5;
+}
+
+.dash-hint code {
+    background: rgba(255, 255, 255, 0.07);
+    border-radius: 4px;
+    font-size: 0.76rem;
+    padding: 1px 5px;
+}

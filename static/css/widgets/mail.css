@@ -1,0 +1,66 @@
+/* Widget: inbox. */
+
+/* -- Mail ------------------------------------------------------------ */
+
+.mail-actions {
+    display: flex;
+    justify-content: flex-end;
+    margin-bottom: 6px;
+}
+
+.mail-actions button:disabled {
+    cursor: wait;
+    opacity: 0.6;
+}
+
+.mail-list {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+}
+
+.mail-item {
+    border-radius: 8px;
+    display: grid;
+    gap: 1px 12px;
+    grid-template-columns: minmax(0, 1fr) auto;
+    padding: 7px 6px;
+}
+
+.mail-item:hover {
+    background: rgba(255, 255, 255, 0.025);
+}
+
+.mail-from {
+    font-size: 0.84rem;
+    font-weight: 600;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.mail-date {
+    color: var(--text-secondary);
+    font-size: 0.72rem;
+}
+
+.mail-subject {
+    color: var(--text-secondary);
+    font-size: 0.8rem;
+    grid-column: 1 / -1;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+
+/* Clickable mail rows */
+button.mail-item {
+    background: transparent;
+    border: none;
+    color: var(--text-primary);
+    cursor: pointer;
+    font-family: var(--font-body);
+    text-align: left;
+    width: 100%;
+}

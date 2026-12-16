@@ -1,0 +1,26 @@
+/* Widget: weather. */
+
+/* -- Weather --------------------------------------------------------- */
+
+.weather-main {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+}
+
+.weather-temp {
+    font-family: var(--font-heading);
+    font-size: 2rem;
+    font-weight: 700;
+    line-height: 1;
+}
+
+.weather-desc {
+    font-size: 0.85rem;
+}
+
+.weather-meta {
+    color: var(--text-secondary);
+    font-size: 0.74rem;
+    line-height: 1.4;
+}

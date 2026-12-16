@@ -6,8 +6,10 @@ import { emptyState, logRow } from "./templates.js";
 
 let allLogs      = [];
 let activeFilter = "all";
+let runCommand   = async () => {};
 
-export function initLogs() {
+export function initLogs(executeCommand) {
+    runCommand = executeCommand;
     _bindFilterButtons();
     _bindClearAll();
 }
@@ -26,15 +28,24 @@ function _render() {
     const rows = _filtered();
 
     if (rows.length === 0) {
-        setHtml(list, emptyState("No logs found."));
+        setHtml(list, emptyState("Keine Einträge."));
         return;
     }
 
     setHtml(list, rows.map(logRow).join(""));
-    qsa(".log-delete-btn", list).forEach(btn => {
+    qsa(".log-delete-btn[data-id]", list).forEach(btn => {
         on(btn, "click", (e) => {
             e.stopPropagation();
             _deleteOne(Number(btn.dataset.id));
+        });
+    });
+    qsa("[data-rerun]", list).forEach(btn => {
+        on(btn, "click", async (e) => {
+            e.stopPropagation();
+            const log = allLogs.find(l => l.id === Number(btn.dataset.rerun));
+            if (!log?.raw_text) return;
+            await runCommand(log.raw_text);
+            loadLogs();
         });
     });
 }
@@ -68,7 +79,7 @@ async function _deleteOne(id) {
 
 function _bindClearAll() {
     on(qs("#clear-logs-btn"), "click", async () => {
-        if (!confirm("Delete all logs?")) return;
+        if (!confirm("Alle Einträge löschen?")) return;
         await deleteAllLogs();
         allLogs = [];
         _render();

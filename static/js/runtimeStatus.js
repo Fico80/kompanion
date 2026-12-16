@@ -9,7 +9,7 @@ export async function initRuntimeStatus() {
     try {
         renderRuntimeStatus(classifyRuntime(await fetchSettings()));
     } catch (_) {
-        renderRuntimeStatus({ mode: "local", label: "Local runtime" });
+        renderRuntimeStatus({ mode: "local", label: "Lokal" });
     }
 }
 
@@ -21,9 +21,9 @@ function classifyRuntime(settings) {
     const hasCloud = endpoints.some(isCloudEndpoint);
     const hasLocal = endpoints.length === 0 || endpoints.some(isLocalEndpoint);
 
-    if (hasCloud && hasLocal) return { mode: "hybrid", label: "Hybrid runtime" };
-    if (hasCloud) return { mode: "cloud", label: "Cloud runtime" };
-    return { mode: "local", label: "Local runtime" };
+    if (hasCloud && hasLocal) return { mode: "hybrid", label: "Hybrid (lokal + Cloud)" };
+    if (hasCloud) return { mode: "cloud", label: "Cloud" };
+    return { mode: "local", label: "Lokal" };
 }
 
 function isLocalEndpoint(value) {

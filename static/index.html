@@ -1,9 +1,9 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="de">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Local Assistant</title>
+    <title>Kompanion</title>
     <!-- Google Fonts -->
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -13,92 +13,160 @@
 </head>
 <body>
     <div class="glass-bg"></div>
-    <div class="app-container">
-        <!-- Main Launcher Card -->
-        <main class="launcher" id="launcher-card">
-            <header class="launcher-header">
-                <div class="input-wrapper">
-                    <svg class="search-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                        <circle cx="11" cy="11" r="8"></circle>
-                        <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
-                    </svg>
-                    <input 
-                        type="text" 
-                        id="command-input" 
-                        placeholder="What can I help with? For example: 'open Firefox left'" 
-                        autocomplete="off"
-                        autofocus
-                    >
-                    <button id="submit-btn" title="Run command (Enter)">
-                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                            <line x1="5" y1="12" x2="19" y2="12"></line>
-                            <polyline points="12 5 19 12 12 19"></polyline>
-                        </svg>
-                    </button>
-                </div>
-            </header>
-            
-            <!-- Dynamic Result Alert -->
-            <div id="result-alert" class="result-alert hidden">
-                <div class="alert-content">
-                    <span class="alert-icon"></span>
-                    <span id="alert-message" class="alert-message"></span>
-                </div>
-            </div>
-
-            <!-- Tab Navigation -->
-            <nav class="tab-nav">
-                <button class="tab-btn active" data-tab="commands">Commands</button>
-                <button class="tab-btn" data-tab="logs">Logs</button>
-                <button class="tab-btn" data-tab="settings">Settings</button>
-            </nav>
-
-            <!-- Commands Tab -->
-            <section class="launcher-content" id="tab-commands">
-                <!-- Quick Test Tiles -->
-                <div class="section-container">
-                    <h2 class="section-title">Quick Start & Testing</h2>
-                    <div class="quick-tiles" id="quick-tiles"></div>
-                </div>
-
-                <!-- Dynamic Suggestions -->
-                <div class="section-container" id="suggestions-section">
-                    <h2 class="section-title">Frequently Used</h2>
-                    <div class="quick-tiles" id="suggestion-tiles">
-                        <div class="empty-history">Suggestions appear automatically after repeated commands.</div>
+    <div class="shell">
+        <main class="main">
+            <!-- Top bar: brand + page icons + collapsible command box -->
+            <header class="topbar">
+                <div class="topbar-left">
+                    <div class="brand">
+                        <span class="brand-mark">K</span>
+                        <span class="brand-name">Kompanion</span>
+                        <span class="status-indicator" id="runtime-status" data-runtime="local">
+                            <span class="pulse-dot" id="runtime-status-dot"></span>
+                            <span class="visually-hidden" id="runtime-status-label">Lokal</span>
+                        </span>
+                    </div>
+                    <!-- Quick tiles: Gaming mode (widgets/gaming.js) + own command tiles (tiles.js);
+                         overflow -> "+N" opens the command panel -->
+                    <div class="topbar-tiles" aria-label="Meine Kacheln">
+                        <button class="topbar-tile topbar-gaming" id="gaming-tile" type="button" aria-pressed="false" disabled title="Gaming-Modus lädt">
+                            <span class="topbar-gaming-icon" aria-hidden="true">🎮</span>
+                            <span>Gaming</span>
+                            <span class="topbar-gaming-state"></span>
+                        </button>
+                        <div class="topbar-tiles-list" id="topbar-tiles"></div>
+                        <button class="topbar-tile topbar-tiles-more hidden" id="topbar-tiles-more" type="button" title="Alle Kacheln"></button>
                     </div>
                 </div>
 
-                <!-- Documentation Cheat Sheet -->
-                <div class="section-container info-section">
-                    <h2 class="section-title">Supported Commands & Structure</h2>
-                    <div class="cheat-sheet-grid" id="cheat-sheet"></div>
+                <div class="topbar-center" id="topbar-clock" aria-label="Datum und Uhrzeit"></div>
+
+                <div class="topbar-actions">
+                    <button class="topbar-system" id="topbar-system" type="button" title="System"></button>
+                    <span class="topbar-divider" aria-hidden="true"></span>
+                    <nav class="top-nav" aria-label="Seiten">
+                        <button class="tab-btn active" data-tab="dashboard" title="Dashboard">
+                            <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="9" rx="1.5"/><rect x="14" y="3" width="7" height="5" rx="1.5"/><rect x="14" y="12" width="7" height="9" rx="1.5"/><rect x="3" y="16" width="7" height="5" rx="1.5"/></svg>
+                            <span class="visually-hidden">Dashboard</span>
+                        </button>
+                        <button class="tab-btn" data-tab="notes" title="Notizen">
+                            <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"/><path d="M14 3v6h6"/><path d="M8 13h8M8 17h5"/></svg>
+                            <span class="visually-hidden">Notizen</span>
+                        </button>
+                        <button class="tab-btn" data-tab="logs" title="Verlauf">
+                            <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/><path d="M12 7v5l3 2"/></svg>
+                            <span class="visually-hidden">Verlauf</span>
+                        </button>
+                        <button class="tab-btn" data-tab="settings" title="Einstellungen">
+                            <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>
+                            <span class="visually-hidden">Einstellungen</span>
+                        </button>
+                    </nav>
+
+                    <span class="topbar-divider" aria-hidden="true"></span>
+
+                    <div class="command-box" id="command-box">
+                        <div class="input-wrapper">
+                            <input type="text" id="command-input" placeholder="Was soll ich tun? z. B. „öffne Firefox links“" autocomplete="off">
+                            <button id="submit-btn" title="Ausführen (Enter)">
+                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                    <line x1="5" y1="12" x2="19" y2="12"></line>
+                                    <polyline points="12 5 19 12 12 19"></polyline>
+                                </svg>
+                            </button>
+                        </div>
+                        <!-- Opens with the command box: own tiles (incl. Gaming mode) + frequently used commands -->
+                        <div class="command-panel" id="command-panel" aria-label="Kacheln und häufige Befehle">
+                            <div class="section-container">
+                                <div class="section-header">
+                                    <h2 class="section-title">Meine Kacheln</h2>
+                                    <div class="section-actions">
+                                        <button class="logs-filter-btn" id="tiles-edit-btn" type="button">Bearbeiten</button>
+                                        <button class="logs-filter-btn" id="tiles-add-btn" type="button">+ Neu</button>
+                                    </div>
+                                </div>
+                                <div class="quick-tiles">
+                                    <div class="my-command-tiles" id="my-tiles"></div>
+                                </div>
+                            </div>
+                            <div class="section-container" id="suggestions-section">
+                                <h2 class="section-title">Oft benutzt</h2>
+                                <div class="quick-tiles" id="suggestion-tiles">
+                                    <div class="empty-history">Erscheinen automatisch, wenn du Befehle öfter benutzt.</div>
+                                </div>
+                            </div>
+                        </div>
+                        <button class="command-toggle" id="command-toggle" type="button" title="Befehl eingeben (/ oder Strg+K)" aria-expanded="false">
+                            <svg class="search-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                <circle cx="11" cy="11" r="8"></circle>
+                                <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+                            </svg>
+                        </button>
+                    </div>
+                </div>
+            </header>
+
+            <!-- Dashboard -->
+            <section class="view" id="tab-dashboard">
+                <div class="dash-layout">
+                    <div class="dash-zones">
+                        <!-- Cards are created from js/dashboard/registry.js -->
+                        <section class="zone" data-zone="now" aria-label="Jetzt">
+                            <div class="zone-grid"></div>
+                        </section>
+                        <section class="zone" data-zone="today" aria-label="Heute">
+                            <div class="zone-grid"></div>
+                        </section>
+                        <section class="zone" data-zone="inbox" aria-label="Eingang">
+                            <div class="zone-grid"></div>
+                        </section>
+                    </div>
                 </div>
             </section>
 
-            <!-- Logs Tab -->
-            <section class="launcher-content hidden" id="tab-logs">
+            <!-- Notes -->
+            <section class="view hidden" id="tab-notes">
+                <div class="notes-layout">
+                    <div class="notes-sidebar">
+                        <button type="button" class="dash-input" id="note-new">+ Neue Notiz</button>
+                        <label for="notes-filter">Ansicht</label>
+                        <select id="notes-filter" class="dash-input">
+                            <option value="active">Alle aktiven Notizen</option>
+                            <option value="important">★ Wichtig</option>
+                            <option value="archived">Archiv</option>
+                        </select>
+                        <input type="search" id="notes-search" class="dash-input" placeholder="Notizen durchsuchen …" autocomplete="off">
+                        <div class="notes-list" id="notes-list"></div>
+                    </div>
+                    <article class="note-view" id="note-view">
+                        <div class="empty-history">Wähle eine Notiz aus.</div>
+                    </article>
+                </div>
+            </section>
+
+            <!-- Logs -->
+            <section class="view hidden" id="tab-logs">
                 <div class="section-container">
                     <div class="logs-header">
-                        <h2 class="section-title">Command Logs</h2>
+                        <h2 class="section-title">Befehlsverlauf</h2>
                         <div class="logs-actions">
-                            <button class="logs-filter-btn active" data-filter="all">All</button>
-                            <button class="logs-filter-btn" data-filter="success">✓ Success</button>
-                            <button class="logs-filter-btn" data-filter="error">✗ Error</button>
-                            <button class="logs-clear-btn" id="clear-logs-btn" title="Delete all logs">Clear all</button>
+                            <button class="logs-filter-btn active" data-filter="all">Alle</button>
+                            <button class="logs-filter-btn" data-filter="success">✓ Erfolgreich</button>
+                            <button class="logs-filter-btn" data-filter="error">✗ Fehler</button>
+                            <button class="logs-clear-btn" id="clear-logs-btn" title="Alle Einträge löschen">Alle löschen</button>
                         </div>
                     </div>
                     <div class="logs-list" id="logs-list">
-                        <div class="empty-history">No logs yet.</div>
+                        <div class="empty-history">Noch keine Einträge.</div>
                     </div>
 
                 </div>
             </section>
 
-            <!-- Settings Tab -->
-            <section class="launcher-content hidden" id="tab-settings">
+            <!-- Settings -->
+            <section class="view view--narrow hidden" id="tab-settings">
                 <div class="settings-notice">
-                    <span>⚠</span> Changes are saved to <code>.env</code> and take effect after restart.
+                    <span>⚠</span> Änderungen werden in der <code>.env</code> gespeichert und wirken nach einem Neustart.
                 </div>
 
                 <div class="settings-group">
@@ -109,25 +177,25 @@
                             <input class="settings-input" type="text" data-key="LLM_BASE_URL" placeholder="http://127.0.0.1:11434/v1">
                         </label>
                         <label class="settings-field">
-                            <span class="settings-label">Model</span>
+                            <span class="settings-label">Modell</span>
                             <input class="settings-input" type="text" data-key="LLM_MODEL" placeholder="qwen2.5:7b">
                         </label>
                         <label class="settings-field">
-                            <span class="settings-label">API Key</span>
-                            <input class="settings-input" type="password" data-key="LLM_API_KEY" placeholder="sk-… or leave empty for local">
+                            <span class="settings-label">API-Schlüssel</span>
+                            <input class="settings-input" type="password" data-key="LLM_API_KEY" placeholder="sk-… oder leer lassen (lokal)">
                         </label>
                     </div>
                 </div>
 
                 <div class="settings-group">
-                    <h3 class="settings-group-title">Speech Input (STT)</h3>
+                    <h3 class="settings-group-title">Spracheingabe (STT)</h3>
                     <div class="settings-fields">
                         <label class="settings-field">
-                            <span class="settings-label">Whisper URL (local)</span>
+                            <span class="settings-label">Whisper-URL (lokal)</span>
                             <input class="settings-input" type="text" data-key="WHISPER_BASE_URL" placeholder="http://127.0.0.1:8081">
                         </label>
                         <label class="settings-field">
-                            <span class="settings-label">Language</span>
+                            <span class="settings-label">Sprache</span>
                             <input class="settings-input" type="text" data-key="WHISPER_LANGUAGE" placeholder="en">
                         </label>
                         <label class="settings-field">
@@ -135,30 +203,30 @@
                             <input class="settings-input" type="text" data-key="STT_BASE_URL" placeholder="https://api.groq.com/openai/v1">
                         </label>
                         <label class="settings-field">
-                            <span class="settings-label">Cloud STT Key</span>
+                            <span class="settings-label">Cloud STT Schlüssel</span>
                             <input class="settings-input" type="password" data-key="STT_API_KEY" placeholder="API key">
                         </label>
                         <label class="settings-field">
-                            <span class="settings-label">Cloud STT Model</span>
+                            <span class="settings-label">Cloud STT Modell</span>
                             <input class="settings-input" type="text" data-key="STT_MODEL" placeholder="whisper-large-v3-turbo">
                         </label>
                     </div>
                 </div>
 
                 <div class="settings-group">
-                    <h3 class="settings-group-title">Text-to-Speech (TTS)</h3>
+                    <h3 class="settings-group-title">Sprachausgabe (TTS)</h3>
                     <div class="settings-fields">
                         <label class="settings-field">
-                            <span class="settings-label">Piper model (EN)</span>
+                            <span class="settings-label">Piper-Stimme (EN)</span>
                             <input class="settings-input" type="text" data-key="PIPER_MODEL_EN" placeholder="~/.local/share/piper/en_US-lessac-medium.onnx">
                         </label>
                         <label class="settings-field">
-                            <span class="settings-label">Piper model (DE)</span>
+                            <span class="settings-label">Piper-Stimme (DE)</span>
                             <input class="settings-input" type="text" data-key="PIPER_MODEL_DE" placeholder="~/.local/share/piper/de_DE-thorsten-medium.onnx">
                         </label>
                         <label class="settings-field">
-                            <span class="settings-label">Piper model (all languages)</span>
-                            <input class="settings-input" type="text" data-key="PIPER_MODEL" placeholder="Overrides EN/DE if set">
+                            <span class="settings-label">Piper-Stimme (alle Sprachen)</span>
+                            <input class="settings-input" type="text" data-key="PIPER_MODEL" placeholder="Überschreibt EN/DE, wenn gesetzt">
                         </label>
                     </div>
                 </div>
@@ -192,20 +260,20 @@
                 </div>
 
                 <div class="settings-group">
-                    <h3 class="settings-group-title">Voice Control</h3>
+                    <h3 class="settings-group-title">Sprachsteuerung</h3>
                     <div class="settings-fields">
                         <label class="settings-field settings-field--with-action">
-                            <span class="settings-label">Push-to-talk key</span>
+                            <span class="settings-label">Push-to-Talk-Taste</span>
                             <span class="settings-control-row">
                                 <input class="settings-input" id="hotkey-input" type="text" data-key="HOTKEY_KEY" placeholder="KEY_RIGHTCTRL">
-                                <button class="settings-secondary-btn" id="hotkey-record-btn" type="button">Record key</button>
+                                <button class="settings-secondary-btn" id="hotkey-record-btn" type="button">Taste aufnehmen</button>
                             </span>
                         </label>
                     </div>
                 </div>
 
                 <div class="settings-group">
-                    <h3 class="settings-group-title">Integrations</h3>
+                    <h3 class="settings-group-title">Integrationen</h3>
                     <div class="settings-fields">
                         <label class="settings-field">
                             <span class="settings-label">Spotify Client ID</span>
@@ -227,10 +295,10 @@
                 </div>
 
                 <div class="settings-group">
-                    <h3 class="settings-group-title">Notes &amp; Vision</h3>
+                    <h3 class="settings-group-title">Notizen &amp; Vision</h3>
                     <div class="settings-fields">
                         <label class="settings-field">
-                            <span class="settings-label">Notes directory</span>
+                            <span class="settings-label">Notizen-Ordner</span>
                             <input class="settings-input" type="text" data-key="NOTES_DIR" placeholder="~/Notes">
                         </label>
                         <label class="settings-field">
@@ -238,12 +306,12 @@
                             <input class="settings-input" type="text" data-key="VISION_BASE_URL" placeholder="http://127.0.0.1:11434/v1">
                         </label>
                         <label class="settings-field">
-                            <span class="settings-label">Vision Model</span>
+                            <span class="settings-label">Vision-Modell</span>
                             <input class="settings-input" type="text" data-key="VISION_MODEL" placeholder="llava or qwen2.5-vl">
                         </label>
                         <label class="settings-field">
-                            <span class="settings-label">Vision API Key</span>
-                            <input class="settings-input" type="password" data-key="VISION_API_KEY" placeholder="optional for local endpoints">
+                            <span class="settings-label">Vision API-Schlüssel</span>
+                            <input class="settings-input" type="password" data-key="VISION_API_KEY" placeholder="optional bei lokalen Endpunkten">
                         </label>
                     </div>
                 </div>
@@ -252,14 +320,14 @@
                     <h3 class="settings-group-title">Wake Word</h3>
                     <div class="settings-fields">
                         <label class="settings-field">
-                            <span class="settings-label">Enabled</span>
+                            <span class="settings-label">Aktiv</span>
                             <select class="settings-input settings-select" data-key="WAKE_WORD_ENABLED">
-                                <option value="">disabled</option>
-                                <option value="1">enabled</option>
+                                <option value="">aus</option>
+                                <option value="1">an</option>
                             </select>
                         </label>
                         <label class="settings-field">
-                            <span class="settings-label">Model</span>
+                            <span class="settings-label">Modell</span>
                             <select class="settings-input settings-select" data-key="WAKE_WORD">
                                 <option value="">default</option>
                                 <option value="hey_jarvis_v0.1">hey_jarvis_v0.1</option>
@@ -268,27 +336,140 @@
                             </select>
                         </label>
                         <label class="settings-field">
-                            <span class="settings-label">Threshold (0.0–1.0)</span>
+                            <span class="settings-label">Schwelle (0.0–1.0)</span>
                             <input class="settings-input" type="text" data-key="WAKE_WORD_THRESHOLD" placeholder="0.60">
                         </label>
                     </div>
                 </div>
 
+                <div class="settings-group">
+                    <h3 class="settings-group-title">Wetter</h3>
+                    <div class="settings-fields">
+                        <label class="settings-field">
+                            <span class="settings-label">Ort</span>
+                            <input class="settings-input" type="text" data-key="WEATHER_LOCATION" placeholder="z. B. Donaustadt,Wien (leer = automatisch per IP)">
+                        </label>
+                        <label class="settings-field">
+                            <span class="settings-label">Anzeigename</span>
+                            <input class="settings-input" type="text" data-key="WEATHER_NAME" placeholder="z. B. Wien-Donaustadt">
+                        </label>
+                    </div>
+                </div>
+
+                <div class="settings-group">
+                    <h3 class="settings-group-title">E-Mail (IMAP)</h3>
+                    <div class="settings-fields">
+                        <label class="settings-field">
+                            <span class="settings-label">IMAP-Server</span>
+                            <input class="settings-input" type="text" data-key="MAIL_IMAP_HOST" placeholder="imap.gmail.com">
+                        </label>
+                        <label class="settings-field">
+                            <span class="settings-label">Port</span>
+                            <input class="settings-input" type="text" data-key="MAIL_IMAP_PORT" placeholder="993">
+                        </label>
+                        <label class="settings-field">
+                            <span class="settings-label">Benutzer</span>
+                            <input class="settings-input" type="text" data-key="MAIL_USER" placeholder="you@gmail.com">
+                        </label>
+                        <label class="settings-field">
+                            <span class="settings-label">Passwort</span>
+                            <input class="settings-input" type="password" data-key="MAIL_PASSWORD" placeholder="Gmail: App-Passwort (Google-Konto → Sicherheit)">
+                        </label>
+                        <label class="settings-field">
+                            <span class="settings-label">Webmail-Link</span>
+                            <input class="settings-input" type="text" data-key="MAIL_WEB_URL" placeholder="https://mail.google.com (optional)">
+                        </label>
+                    </div>
+                </div>
+
+                <div class="settings-group">
+                    <h3 class="settings-group-title">Paket-Postfach (optional)</h3>
+                    <p class="settings-hint">Zweites Postfach, aus dem nur Versand-Mails für die Pakete-Kachel gelesen werden. Es erscheint nicht im Posteingang.</p>
+                    <div class="settings-fields">
+                        <label class="settings-field">
+                            <span class="settings-label">IMAP-Server</span>
+                            <input class="settings-input" type="text" data-key="PARCEL_IMAP_HOST" placeholder="imap.gmail.com">
+                        </label>
+                        <label class="settings-field">
+                            <span class="settings-label">Port</span>
+                            <input class="settings-input" type="text" data-key="PARCEL_IMAP_PORT" placeholder="993">
+                        </label>
+                        <label class="settings-field">
+                            <span class="settings-label">Benutzer</span>
+                            <input class="settings-input" type="text" data-key="PARCEL_USER" placeholder="bestellungen@gmail.com">
+                        </label>
+                        <label class="settings-field">
+                            <span class="settings-label">Passwort</span>
+                            <input class="settings-input" type="password" data-key="PARCEL_PASSWORD" placeholder="Gmail: App-Passwort (Google-Konto → Sicherheit)">
+                        </label>
+                        <label class="settings-field">
+                            <span class="settings-label">Webmail-Link</span>
+                            <input class="settings-input" type="text" data-key="PARCEL_WEB_URL" placeholder="https://mail.google.com (optional)">
+                        </label>
+                    </div>
+                </div>
+
                 <div class="settings-footer">
-                    <button class="settings-save-btn" id="settings-save-btn">Save Settings</button>
+                    <button class="settings-save-btn" id="settings-save-btn">Speichern</button>
                     <span class="settings-save-status hidden" id="settings-save-status"></span>
                 </div>
             </section>
-
-            <footer class="launcher-footer">
-                <span class="shortcut-tip"><kbd>Enter</kbd> Run</span>
-                <span class="shortcut-tip"><kbd>↑</kbd> <kbd>↓</kbd> Browse history</span>
-                <span class="status-indicator" id="runtime-status" data-runtime="local">
-                    <span class="pulse-dot" id="runtime-status-dot"></span>
-                    <span id="runtime-status-label">Local runtime</span>
-                </span>
-            </footer>
         </main>
     </div>
+
+    <!-- Toast / speech bubbles -->
+    <div class="toasts" id="toasts" aria-live="polite"></div>
+
+    <!-- Großansicht (expanded widget) -->
+    <dialog class="expand-dialog" id="expand-dialog">
+        <div class="expand-head">
+            <h3 class="expand-title" id="expand-title"></h3>
+            <button class="icon-btn" type="button" id="expand-close" title="Schließen (Esc)">✕</button>
+        </div>
+        <div class="expand-body" id="expand-body"></div>
+    </dialog>
+
+    <!-- Mail viewer -->
+    <dialog class="mail-dialog" id="mail-dialog">
+        <div class="mail-dialog-head">
+            <div class="mail-dialog-meta">
+                <h3 class="mail-dialog-subject" id="mail-subject"></h3>
+                <span class="mail-dialog-from" id="mail-from"></span>
+                <span class="mail-dialog-date" id="mail-date"></span>
+            </div>
+            <button class="icon-btn" type="button" id="mail-close" title="Schließen (Esc)">✕</button>
+        </div>
+        <div class="mail-dialog-actions">
+            <button class="logs-filter-btn" type="button" id="mail-summarize">✨ Zusammenfassen</button>
+            <button class="logs-filter-btn" type="button" id="mail-mark-read">✓ Als gelesen markieren</button>
+            <button class="logs-filter-btn hidden" type="button" id="mail-load-images">🖼 Bilder laden</button>
+            <a class="logs-filter-btn hidden" id="mail-webmail" target="_blank" rel="noopener noreferrer">Im Webmail öffnen ↗</a>
+        </div>
+        <div class="mail-summary hidden" id="mail-summary"></div>
+        <div class="mail-body" id="mail-body"></div>
+    </dialog>
+
+    <!-- Tile editor -->
+    <dialog class="tile-dialog" id="tile-dialog">
+        <form method="dialog" id="tile-form" autocomplete="off">
+            <h3 class="tile-dialog-title" id="tile-dialog-title">Neue Kachel</h3>
+            <label class="tile-dialog-field">
+                <span>Befehl</span>
+                <input type="text" name="command" class="dash-input" required maxlength="300" placeholder="z. B. öffne Firefox links und Spotify rechts">
+            </label>
+            <label class="tile-dialog-field">
+                <span>Titel</span>
+                <input type="text" name="title" class="dash-input" maxlength="60" placeholder="z. B. Arbeits-Setup">
+            </label>
+            <label class="tile-dialog-field">
+                <span>Untertitel <em>(optional)</em></span>
+                <input type="text" name="subtitle" class="dash-input" maxlength="80">
+            </label>
+            <div class="tile-dialog-actions">
+                <button type="button" class="logs-filter-btn" id="tile-cancel-btn">Abbrechen</button>
+                <button type="submit" class="settings-save-btn" value="save">Speichern</button>
+            </div>
+        </form>
+    </dialog>
 </body>
 </html>

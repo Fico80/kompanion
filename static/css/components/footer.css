@@ -1,14 +1,3 @@
-.launcher-footer {
-    align-items: center;
-    background: rgba(10, 15, 30, 0.4);
-    border-top: 1px solid var(--border-color);
-    color: var(--text-secondary);
-    display: flex;
-    font-size: 0.78rem;
-    justify-content: space-between;
-    padding: 12px 24px;
-}
-
 .shortcut-tip {
     align-items: center;
     display: flex;

@@ -29,9 +29,9 @@ async function _save() {
     const status = qs("#settings-save-status");
     try {
         await saveSettings(payload);
-        _showStatus(status, "Saved — restart to apply changes.", "success");
+        _showStatus(status, "Gespeichert – wirkt nach einem Neustart.", "success");
     } catch (err) {
-        _showStatus(status, `Error: ${err.message}`, "error");
+        _showStatus(status, `Fehler: ${err.message}`, "error");
     }
 }
 
@@ -48,7 +48,7 @@ function _recordHotkey() {
     if (!input || !button) return;
 
     const previous = button.textContent;
-    button.textContent = "Press a key...";
+    button.textContent = "Taste drücken …";
     button.classList.add("is-recording");
     input.focus();
 

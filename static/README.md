@@ -20,6 +20,12 @@ modules and keep styling split by responsibility.
 
 - `js/api.js` contains backend calls.
 - `js/templates.js` contains render-only HTML helpers.
-- `js/data/` contains editable static content such as quick commands.
 - `js/lib/` contains generic helpers with no product-specific behavior.
-- Feature modules such as `commands.js`, `logs.js` and `tabs.js` wire behavior.
+- `js/dashboard/` is the widget system (registry, scheduler, card shell, Großansicht);
+  `js/widgets/` holds one file per dashboard card. New card = new widget file +
+  one line in `registry.js` + `css/widgets/<id>.css`.
+- Other feature modules: `commands.js` (input + history), `tiles.js` (Meine Kacheln +
+  suggestions), `mailViewer.js`, `activity.js` (voice bubbles), `notes.js`, `logs.js`,
+  `settings.js` and `tabs.js`.
+- Modules talk through the `command-executed` DOM event instead of importing
+  each other, e.g. the dashboard refreshes tasks/timers after a command.

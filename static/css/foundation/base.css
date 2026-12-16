@@ -9,12 +9,9 @@
 }
 
 body {
-    align-items: center;
     background-color: var(--bg-color);
     color: var(--text-primary);
-    display: flex;
     font-family: var(--font-body);
-    justify-content: center;
     min-height: 100vh;
     overflow-x: hidden;
     position: relative;
@@ -33,4 +30,17 @@ button:focus-visible,
 
 button:disabled {
     cursor: not-allowed;
+}
+
+/* Accessible label that is not shown visually. */
+.visually-hidden {
+    border: 0;
+    clip: rect(0 0 0 0);
+    height: 1px;
+    margin: -1px;
+    overflow: hidden;
+    padding: 0;
+    position: absolute;
+    white-space: nowrap;
+    width: 1px;
 }

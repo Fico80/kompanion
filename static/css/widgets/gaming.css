@@ -1,0 +1,53 @@
+/* Widget: "🎮 Gaming" quick tile top left (looks like the own tiles, .topbar-tile). */
+
+.topbar-gaming {
+    align-items: center;
+    display: inline-flex;
+    gap: 6px;
+}
+
+.topbar-gaming[hidden] {
+    display: none;
+}
+
+.topbar-gaming-icon {
+    filter: grayscale(1);
+    opacity: 0.75;
+    transition: filter var(--transition-speed), opacity var(--transition-speed);
+}
+
+.topbar-gaming:hover .topbar-gaming-icon {
+    opacity: 1;
+}
+
+.topbar-gaming-state {
+    font-size: 0.7rem;
+    font-weight: 700;
+}
+
+.topbar-gaming-state:empty {
+    display: none;
+}
+
+/* On: models stopped, GPU free for playing. */
+.topbar-gaming.is-active {
+    background: rgba(74, 222, 128, 0.1);
+    border-color: rgba(74, 222, 128, 0.4);
+    color: #86efac;
+}
+
+.topbar-gaming.is-active .topbar-gaming-icon {
+    filter: none;
+    opacity: 1;
+}
+
+.topbar-gaming.has-warning {
+    border-color: rgba(251, 191, 36, 0.4);
+    color: #fbbf24;
+}
+
+.topbar-gaming.is-busy,
+.topbar-gaming:disabled {
+    cursor: wait;
+    opacity: 0.6;
+}

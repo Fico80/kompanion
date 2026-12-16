@@ -1,0 +1,117 @@
+/* Widget: focus timer + timers. */
+
+/* -- Timers ---------------------------------------------------------- */
+
+.timer-list {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+}
+
+.timer-item {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+}
+
+.timer-head {
+    align-items: center;
+    display: grid;
+    gap: 10px;
+    grid-template-columns: auto minmax(0, 1fr) auto;
+}
+
+.timer-remaining {
+    font-family: var(--font-heading);
+    font-size: 1.25rem;
+    font-variant-numeric: tabular-nums;
+    font-weight: 700;
+}
+
+.timer-label {
+    color: var(--text-secondary);
+    font-size: 0.82rem;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.timer-bar {
+    background: rgba(255, 255, 255, 0.06);
+    border-radius: 2px;
+    height: 3px;
+    overflow: hidden;
+}
+
+.timer-bar > div {
+    background: linear-gradient(90deg, var(--accent-color), var(--primary-color));
+    height: 100%;
+    transition: width 1s linear;
+}
+
+.focus-idle {
+    align-items: center;
+    display: flex;
+    flex: 1;
+    gap: 8px;
+    justify-content: center;
+}
+
+.focus-start {
+    background: linear-gradient(135deg, rgba(99, 102, 241, 0.9), rgba(34, 211, 238, 0.8));
+    border: 1px solid rgba(255, 255, 255, 0.14);
+    border-radius: 10px;
+    color: #fff;
+    cursor: pointer;
+    font-family: var(--font-body);
+    font-size: 0.9rem;
+    font-weight: 600;
+    padding: 10px 16px;
+}
+
+.focus-running {
+    align-items: center;
+    display: grid;
+    gap: 4px 12px;
+    grid-template-columns: 1fr auto;
+}
+
+.focus-phase {
+    color: var(--text-secondary);
+    font-size: 0.75rem;
+    grid-column: 1 / -1;
+}
+
+.focus-clock {
+    font-family: var(--font-heading);
+    font-size: 1.9rem;
+    font-variant-numeric: tabular-nums;
+    font-weight: 700;
+    line-height: 1;
+}
+
+.focus-running .timer-bar {
+    grid-column: 1 / -1;
+    order: 3;
+}
+
+.focus-running.is-break .focus-clock {
+    color: var(--success-color);
+}
+
+.timer-rows {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+}
+
+.timer-row {
+    align-items: center;
+    display: grid;
+    gap: 10px;
+    grid-template-columns: auto minmax(0, 1fr) auto;
+}
+
+.timer-row .timer-remaining {
+    font-size: 0.95rem;
+}

@@ -1,0 +1,133 @@
+/* Widget: Pakete. */
+
+.parcel {
+    border-left: 2px solid rgba(99, 102, 241, 0.6);
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+    padding: 2px 0 2px 10px;
+}
+
+.parcel.is-out,
+.parcel.is-pickup {
+    border-left-color: var(--accent-color);
+}
+
+.parcel.is-delivered {
+    border-left-color: var(--success-color);
+    opacity: 0.7;
+}
+
+.parcel-head {
+    align-items: center;
+    display: flex;
+    gap: 8px;
+}
+
+.parcel-carrier {
+    font-size: 0.8rem;
+    font-weight: 700;
+}
+
+.parcel-status {
+    background: rgba(255, 255, 255, 0.06);
+    border-radius: 10px;
+    font-size: 0.7rem;
+    padding: 1px 8px;
+}
+
+.parcel-head .mail-date {
+    margin-left: auto;
+}
+
+.parcel-title {
+    color: var(--text-secondary);
+    font-size: 0.8rem;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.parcel-links {
+    display: flex;
+    gap: 12px;
+}
+
+button.dash-link {
+    background: none;
+    border: none;
+    cursor: pointer;
+    font-family: var(--font-body);
+    padding: 0;
+}
+
+.parcel-history {
+    color: var(--text-secondary);
+    font-size: 0.78rem;
+    line-height: 1.6;
+    margin: 4px 0 0 18px;
+}
+
+/* One of the two mailboxes (main / parcel) failed; the other's parcels are still shown. */
+.parcel-warning {
+    color: #fbbf24;
+    font-size: 0.78rem;
+    margin: 0 0 6px;
+}
+
+/* -- Section inside the Posteingang card (only when parcels are on their way) -- */
+
+.parcels-strip {
+    background: rgba(99, 102, 241, 0.06);
+    border: 1px solid rgba(99, 102, 241, 0.16);
+    border-radius: 10px;
+    display: flex;
+    flex: 0 0 auto;
+    flex-direction: column;
+    gap: 6px;
+    padding: 8px 12px;
+}
+
+.parcel-row {
+    align-items: center;
+    display: grid;
+    font-size: 0.84rem;
+    gap: 10px;
+    grid-template-columns: auto minmax(0, 1fr) auto auto;
+}
+
+.parcel-row .parcel-title {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.parcel-row .parcel-links {
+    display: flex;
+    gap: 10px;
+}
+
+.parcel-row.is-out .parcel-status,
+.parcel-row.is-pickup .parcel-status {
+    color: var(--accent-color);
+}
+
+.parcel-row.is-delayed .parcel-status {
+    color: #fbbf24;
+}
+
+.parcel-row.is-delivered {
+    opacity: 0.65;
+}
+
+.parcels-more {
+    align-self: flex-start;
+    font-size: 0.74rem;
+}
+
+.parcels-expanded {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    margin-bottom: 18px;
+}

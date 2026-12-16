@@ -1,18 +1,35 @@
+/* Phone: tighter spacing; the open command box takes the nav's place. */
 @media (max-width: 640px) {
-    .app-container {
-        padding: 12px;
+    .topbar {
+        gap: 8px;
+        padding: 0 12px;
     }
 
-    .launcher-header,
-    .tab-nav,
-    .launcher-content,
-    .launcher-footer {
-        padding-left: 16px;
-        padding-right: 16px;
+    .brand-name {
+        display: none;
     }
 
-    .input-wrapper {
-        gap: 10px;
+    .topbar-tiles {
+        display: none;
+    }
+
+    .topbar:has(.command-box.is-open) .top-nav,
+    .topbar:has(.command-box.is-open) .topbar-divider,
+    .topbar:has(.command-box.is-open) .brand {
+        display: none;
+    }
+
+    .topbar:has(.command-box.is-open) .topbar-actions {
+        flex: 1;
+    }
+
+    .tab-btn {
+        width: 36px;
+    }
+
+    .view {
+        gap: 20px;
+        padding: 14px 14px 28px;
     }
 
     #command-input {
@@ -20,41 +37,21 @@
         min-width: 0;
     }
 
-    .tab-nav,
     .logs-actions {
         overflow-x: auto;
         scrollbar-width: none;
     }
 
-    .tab-nav::-webkit-scrollbar,
-    .logs-actions::-webkit-scrollbar {
-        display: none;
-    }
-
-    .tab-btn,
     .logs-filter-btn,
     .logs-clear-btn {
         white-space: nowrap;
     }
 
     .quick-tiles {
-        grid-template-columns: 1fr;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
     }
 
-    .history-item,
     .log-item {
         grid-template-columns: 1fr;
-    }
-
-    .history-item {
-        align-items: flex-start;
-        flex-direction: column;
-        gap: 8px;
-    }
-
-    .launcher-footer {
-        align-items: flex-start;
-        flex-direction: column;
-        gap: 8px;
     }
 }

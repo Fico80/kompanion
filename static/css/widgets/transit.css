@@ -1,0 +1,65 @@
+/* Widget: Öffis. */
+
+.transit-stop {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+}
+
+.transit-line {
+    align-items: center;
+    display: grid;
+    gap: 10px;
+    grid-template-columns: auto minmax(0, 1fr) auto;
+}
+
+.line-badge {
+    border-radius: 6px;
+    color: #fff;
+    font-size: 0.78rem;
+    font-weight: 700;
+    min-width: 34px;
+    padding: 2px 6px;
+    text-align: center;
+}
+
+.transit-towards {
+    font-size: 0.84rem;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.transit-deps {
+    display: flex;
+    font-variant-numeric: tabular-nums;
+    gap: 8px;
+}
+
+.dep {
+    color: var(--text-secondary);
+    font-size: 0.8rem;
+}
+
+.dep-next {
+    color: var(--text-primary);
+    font-size: 0.95rem;
+    font-weight: 700;
+}
+
+.dep-now {
+    color: var(--success-color);
+}
+
+.transit-warn {
+    color: #fbbf24;
+}
+
+.transit-disruptions p {
+    background: rgba(251, 191, 36, 0.08);
+    border: 1px solid rgba(251, 191, 36, 0.25);
+    border-radius: 10px;
+    font-size: 0.84rem;
+    line-height: 1.5;
+    padding: 10px 12px;
+}

@@ -12,9 +12,6 @@
     width: 22px;
 }
 
-.launcher-header:focus-within .search-icon {
-    color: var(--primary-color);
-}
 
 #command-input {
     background: transparent;
