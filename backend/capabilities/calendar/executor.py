@@ -101,6 +101,73 @@ def create_calendar_event(event_name: str, event_date: str, event_hour: int, eve
         return {"success": False, "message": msg}
 
 
+# -- Calendars ---------------------------------------------------------------
+# Events can live in any calendar the user shows in Google Calendar ("selected"),
+# not just the primary one. Week-number calendars only add "KW 47" noise.
+
+_CALENDAR_CACHE_TTL = 600
+_calendar_cache: dict = {"at": 0.0, "items": None}
+
+
+def _selected_calendars() -> list[dict]:
+    import time
+    import auth.google_calendar as gc
+
+    if _calendar_cache["items"] is not None and time.time() - _calendar_cache["at"] < _CALENDAR_CACHE_TTL:
+        return _calendar_cache["items"]
+    resp = gc.request("GET", "/users/me/calendarList", params={"minAccessRole": "reader"})
+    resp.raise_for_status()
+    calendars = [
+        {
+            "id": c["id"],
+            "name": c.get("summaryOverride") or c.get("summary") or "",
+            "color": c.get("backgroundColor") or "",
+            "primary": bool(c.get("primary")),
+        }
+        for c in resp.json().get("items", [])
+        if (c.get("selected") or c.get("primary")) and "#weeknum" not in c.get("id", "")
+    ]
+    _calendar_cache.update(at=time.time(), items=calendars)
+    return calendars
+
+
+def _event_sort_key(ev: dict) -> datetime:
+    start = ev.get("start", {})
+    if "dateTime" in start:
+        return datetime.fromisoformat(start["dateTime"])
+    # All-day: midnight local time, so it sorts before timed events of that day.
+    return datetime.fromisoformat(start.get("date", "1970-01-01")).astimezone()
+
+
+def _events_between(time_min: datetime, time_max: datetime, limit: int = 25) -> list[dict]:
+    """Events from all selected calendars, merged and sorted by start."""
+    from urllib.parse import quote
+    import auth.google_calendar as gc
+
+    events = []
+    for cal in _selected_calendars():
+        resp = gc.request(
+            "GET",
+            f"/calendars/{quote(cal['id'], safe='')}/events",
+            params={
+                "timeMin": time_min.isoformat(),
+                "timeMax": time_max.isoformat(),
+                "singleEvents": "true",
+                "orderBy": "startTime",
+                "maxResults": limit,
+            },
+        )
+        if not resp.ok:
+            continue  # one broken/unshared calendar must not hide the others
+        for ev in resp.json().get("items", []):
+            if ev.get("status") == "cancelled":
+                continue
+            ev["_calendar"] = cal
+            events.append(ev)
+    events.sort(key=_event_sort_key)
+    return events[:limit]
+
+
 def query_calendar(time_range: str, response_lang: str = "en") -> dict:
     import auth.google_calendar as gc
 
@@ -138,19 +205,7 @@ def query_calendar(time_range: str, response_lang: str = "en") -> dict:
         label = "heute" if response_lang == "de" else "today"
 
     try:
-        resp = gc.request(
-            "GET",
-            "/calendars/primary/events",
-            params={
-                "timeMin": time_min.isoformat(),
-                "timeMax": time_max.isoformat(),
-                "singleEvents": "true",
-                "orderBy": "startTime",
-                "maxResults": 1 if time_range == "next" else 15,
-            },
-        )
-        resp.raise_for_status()
-        items = resp.json().get("items", [])
+        items = _events_between(time_min, time_max, limit=1 if time_range == "next" else 15)
 
         if not items:
             msg = f"Keine Termine {label}." if response_lang == "de" else f"No events {label}."
@@ -202,3 +257,35 @@ def execute(parsed: dict) -> dict | None:
     if action == "query_calendar":
         return query_calendar(parsed.get("calendar_time_range", "today"), response_lang)
     return None
+
+
+def get_upcoming_events(days: int = 7, limit: int = 25) -> list[dict] | None:
+    """Structured events (all selected calendars) from today until `days` ahead.
+
+    Returns None when Google Calendar is not connected. Raises on API errors.
+    """
+    import auth.google_calendar as gc
+
+    if not gc.is_authenticated():
+        return None
+    tz = datetime.now().astimezone().tzinfo
+    start_of_today = datetime.now(tz).replace(hour=0, minute=0, second=0, microsecond=0)
+    now = datetime.now(tz)
+    events = []
+    for ev in _events_between(start_of_today, start_of_today + timedelta(days=days), limit):
+        start = ev.get("start", {})
+        end = ev.get("end", {})
+        all_day = "dateTime" not in start
+        if not all_day and end.get("dateTime") and datetime.fromisoformat(end["dateTime"]) < now:
+            continue  # already over today
+        cal = ev.get("_calendar", {})
+        events.append({
+            "summary": ev.get("summary") or "(ohne Titel)",
+            "start": start.get("dateTime") or start.get("date"),
+            "end": end.get("dateTime") or end.get("date"),
+            "all_day": all_day,
+            "location": ev.get("location") or "",
+            "calendar": cal.get("name", ""),
+            "color": cal.get("color", ""),
+        })
+    return events

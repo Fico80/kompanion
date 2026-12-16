@@ -149,7 +149,7 @@ class TestPipelineStages(unittest.TestCase):
     def test_timer_with_label_before_spoken_number_duration(self):
         res = self.assertStage("erinnere mich an das Meeting in zwei Stunden", "set_timer", "timer")
         self.assertEqual(res["target"], "7200")
-        self.assertEqual(res["timer_label"], "das Meeting")
+        self.assertEqual(res["timer_label"], "Meeting")
 
     def test_timer_without_label_does_not_use_duration_as_label(self):
         res = self.assertStage("timer zwei minuten", "set_timer", "timer")
@@ -541,6 +541,301 @@ class TestKnowledgeQuery(unittest.TestCase):
         self.assertEqual(res["action"], "query_notes")
         self.assertEqual(res["note_mode"], "summarize")
         self.assertEqual(res["time_filter"], "week")
+
+
+class TestSpotifySuffix(unittest.TestCase):
+    """'... auf Spotify' names the service and must not end up in the query."""
+
+    def test_suffix_is_stripped(self):
+        cases = {
+            "spiel Musik von Daft Punk auf Spotify": ("search_artist", "daft punk"),
+            "spiele Playlist Chill auf Spotify": ("search_playlist", "Chill"),
+            "play songs by Drake on Spotify": ("search_artist", "drake"),
+            "spiel Bohemian Rhapsody von Queen auf Spotify.": ("search_track", "track:bohemian rhapsody artist:queen"),
+        }
+        for text, (target, query) in cases.items():
+            with self.subTest(text=text):
+                res = parse_command(text)
+                self.assertEqual(res["action"], "control_spotify")
+                self.assertEqual(res["target"], target)
+                self.assertEqual(res["query"], query)
+
+    def test_without_suffix_unchanged(self):
+        res = parse_command("spiel Musik von Daft Punk")
+        self.assertEqual(res["query"], "daft punk")
+
+
+class TestSpotifyPlaylistArticle(unittest.TestCase):
+    def test_playlist_with_article(self):
+        cases = {
+            "Spiele die Playlist Zauberer": "Zauberer",
+            "Spiele die Playlist Zauberer mit A am Ende.": "Zauberer mit A am Ende",
+            "spiel meine Playlist Gym": "Gym",
+            "play my playlist Focus": "Focus",
+            "spiele Playlist Chill": "Chill",
+        }
+        for text, query in cases.items():
+            with self.subTest(text=text):
+                res = parse_command(text)
+                self.assertEqual(res["target"], "search_playlist")
+                self.assertEqual(res["query"], query)
+
+
+class TestResumePlayback(unittest.TestCase):
+    """'spiele die Musik wieder ab' resumes playback instead of searching a song."""
+
+    def test_resume_phrases(self):
+        for text in [
+            "spiele die Musik wieder ab", "spiele die Musik weiter", "spiel weiter",
+            "setze die Wiedergabe fort", "spiele das Lied wieder", "play music",
+            "spiel Musik", "play", "play it again",
+        ]:
+            with self.subTest(text=text):
+                res = parse_command(text)
+                self.assertEqual(res["action"], "media_control")
+                self.assertEqual(res["target"], "play")
+
+    def test_real_titles_still_searched(self):
+        self.assertEqual(parse_command("spiel Wieder da von Muse")["query"], "track:wieder da artist:muse")
+        self.assertEqual(parse_command("spiele Weiter so")["query"], "weiter so")
+        self.assertEqual(parse_command("Spiele das Lied Real Friends.")["query"], "real friends")
+
+    def test_next_unchanged(self):
+        self.assertEqual(parse_command("Musik weiter")["target"], "next")
+        self.assertEqual(parse_command("nächster Song")["target"], "next")
+
+
+class TestTaskDestinationPhrase(unittest.TestCase):
+    """'zu meinen Aufgaben' / 'in die To-do-Liste' names the list, not the task."""
+
+    def test_destination_is_removed(self):
+        cases = {
+            "füge Milch zu meinen Aufgaben hinzu": "Milch",
+            "trag Zahnarzt anrufen in die To-do-Liste ein": "Zahnarzt anrufen",
+            "add buy milk to my tasks": "buy milk",
+            "füge Brot zur Aufgabenliste hinzu": "Brot",
+            "neue Aufgabe Steuererklärung machen": "Steuererklärung machen",
+        }
+        for text, task in cases.items():
+            with self.subTest(text=text):
+                res = parse_command(text)
+                self.assertEqual(res["action"], "add_task")
+                self.assertEqual(res["app_name"], f"Task: {task}")
+
+    def test_task_list_query(self):
+        self.assertEqual(parse_command("was steht auf meiner Aufgabenliste")["action"], "query_tasks")
+
+    def test_note_append_still_works(self):
+        self.assertEqual(parse_command("füge zur Notiz Einkauf Brot hinzu")["action"], "append_note")
+
+
+class TestClipboardObjects(unittest.TestCase):
+    """Clipboard tasks accept 'die Zwischenablage', 'das Kopierte', 'the clipboard', ..."""
+
+    def test_clipboard_objects(self):
+        cases = {
+            "fasse die Zwischenablage zusammen": ("summarize", None),
+            "übersetze die Zwischenablage ins Englische": ("translate_to", "Englisch"),
+            "erkläre das Kopierte": ("explain", None),
+            "verbessere den Inhalt der Zwischenablage": ("improve", None),
+            "summarize the clipboard": ("summarize", None),
+            "translate the clipboard to German": ("translate_to", "German"),
+            "explain what I copied": ("explain", None),
+            "fasse das zusammen": ("summarize", None),
+        }
+        for text, (task, lang) in cases.items():
+            with self.subTest(text=text):
+                res = parse_command(text)
+                self.assertEqual(res["action"], "clipboard_task")
+                self.assertEqual(res["target"], task)
+                self.assertEqual(res["clipboard_lang"], lang)
+
+
+class TestWebSearchPhrasing(unittest.TestCase):
+    """'suche im Internet nach X' and 'google X' must search the web, not files."""
+
+    def assertWebSearch(self, text, expected_query):
+        res = parse_command(text)
+        self.assertEqual(res["action"], "browser_search", text)
+        self.assertEqual(build_search_query(res["task"], extract_site_hint(res["task"])), expected_query)
+
+    def test_location_before_query(self):
+        self.assertWebSearch("suche im Internet nach Python Tutorial", "Python Tutorial")
+        self.assertWebSearch("suche online nach günstigen Flügen", "günstigen Flügen")
+        self.assertWebSearch("search the web for pizza recipes", "pizza recipes")
+
+    def test_location_after_query(self):
+        self.assertWebSearch("suche nach Python Tutorial im Internet", "Python Tutorial")
+        self.assertWebSearch("search for rust books on the web", "rust books")
+        self.assertWebSearch("suche Rezepte auf chefkoch.de im Internet", "site:chefkoch.de Rezepte")
+
+    def test_google(self):
+        self.assertWebSearch("google mal Pizza Rezept", "Pizza Rezept")
+        self.assertWebSearch("Google for best laptops 2026", "best laptops 2026")
+        self.assertWebSearch("google bitte Öffnungszeiten Billa", "Öffnungszeiten Billa")
+
+    def test_counter_examples(self):
+        self.assertEqual(parse_command("finde die Datei rechnung")["action"], "search_files")
+        self.assertEqual(parse_command("öffne google")["action"], "open_url")
+        self.assertEqual(parse_command("notiere google mal nach Flügen schauen")["action"], "save_note")
+        # Google as a site to place, not a search (real command from history)
+        self.assertEqual(parse_command("Google rechts und Perplexity links.")["action"], "multi_open")
+        res = parse_command("Google am rechten Bildschirm")
+        self.assertEqual((res["action"], res["monitor"]), ("open_url", 1))
+        self.assertEqual(parse_command("Google auf Desktop 2")["action"], "open_url")
+
+
+class TestKeePassXC(unittest.TestCase):
+    """KeePassXC with spoken variants ('Passwörter', 'Keeper', 'KeyPass XC')."""
+
+    def test_multi_open_with_wrapped_monitor_word(self):
+        result = parse_command("Öffne Terminal am linken Bildschirm und Passwörter am re\nchten Bildschirm.")
+        self.assertEqual(result["action"], "multi_open")
+        self.assertEqual(
+            [(part["target"], part["monitor"], part["layout"]) for part in result["parts"]],
+            [("konsole", 0, None), ("keepassxc", 1, None)],
+        )
+
+    def test_monitor_directions_can_wrap_at_any_letter(self):
+        for direction, monitor, screen in [
+            ("linken", 0, "Bildschirm"), ("rechten", 1, "Monitor"),
+            ("left", 0, "screen"), ("right", 1, "screen"),
+        ]:
+            for offset in range(1, len(direction)):
+                wrapped = direction[:offset] + "\n" + direction[offset:]
+                with self.subTest(direction=wrapped):
+                    result = parse_command(f"Öffne Firefox am {wrapped} {screen}")
+                    self.assertEqual((result["action"], result["monitor"], result["layout"]), ("open_app", monitor, None))
+
+    def test_aliases_open_keepassxc(self):
+        for text in [
+            "öffne KeePassXC", "Öffne KeyPass XC.", "öffne Passwörter", "passwörter.",
+            "öffne Keeper", "öffne den Passwort Manager", "open password manager",
+        ]:
+            with self.subTest(text=text):
+                res = parse_command(text)
+                self.assertEqual(res["action"], "open_app")
+                self.assertEqual(res["target"], "keepassxc")
+                self.assertEqual(res["window_class"], "keepassxc")
+
+    def test_close_and_move(self):
+        self.assertEqual(parse_command("schließe KeePassXC")["action"], "close_app")
+        self.assertEqual(parse_command("verschiebe KeePass nach links")["action"], "move_window")
+
+    def test_other_stages_not_hijacked(self):
+        self.assertEqual(parse_command("suche Datei passwörter")["action"], "search_files")
+        self.assertEqual(parse_command("notiere mein Passwort ist geheim")["action"], "save_note")
+
+
+class TestTimerPhrasing(unittest.TestCase):
+    """Durations anywhere in the sentence, summed; filler words never become the label."""
+
+    def test_many_phrasings(self):
+        cases = {
+            "Timer 5 Minuten": (300, ""),
+            "mach einen Timer für 5 Minuten": (300, ""),
+            "mach mir einen Timer von zehn Minuten": (600, ""),
+            "stell einen Timer auf 5 Minuten": (300, ""),
+            "starte einen Timer mit 15 Minuten": (900, ""),
+            "Timer auf 5 Minuten stellen": (300, ""),
+            "einen 5 Minuten Timer bitte": (300, ""),
+            "10-Minuten-Timer": (600, ""),
+            "Timer eineinhalb Stunden": (5400, ""),
+            "Timer 1 Stunde 30 Minuten": (5400, ""),
+            "Timer 1,5 Stunden": (5400, ""),
+            "Timer fünfundzwanzig Minuten": (1500, ""),
+            "Timer eine Viertelstunde": (900, ""),
+            "Timer 30 sek": (30, ""),
+            "Nudel Timer 8 Minuten": (480, "Nudel"),
+            "Timer für Tee 4 Minuten": (240, "Tee"),
+            "Eieruhr 5 Minuten": (300, ""),
+            "weck mich in 20 Minuten": (1200, ""),
+            "sag mir in 5 Minuten Bescheid": (300, ""),
+            "erinnere mich in einer halben Stunde an die Wäsche": (1800, "Wäsche"),
+            "a 5 minute timer": (300, ""),
+            "remind me in 20 minutes to call mom": (1200, "call mom"),
+        }
+        for text, (seconds, label) in cases.items():
+            with self.subTest(text=text):
+                res = parse_command(text)
+                self.assertEqual(res["action"], "set_timer")
+                self.assertEqual(int(res["target"]), seconds)
+                self.assertEqual(res["timer_label"], label)
+
+    def test_at_time_today(self):
+        res = parse_command("erinnere mich um 18 Uhr an Training")
+        self.assertEqual(res["action"], "set_timer")
+        self.assertTrue(0 < int(res["target"]) <= 24 * 3600)
+        self.assertEqual(res["timer_label"], "Training")
+
+    def test_dated_reminder_stays_a_task(self):
+        self.assertEqual(parse_command("erinnere mich morgen um 15 Uhr an Zahnarzt")["action"], "add_task")
+
+    def test_manage_running_timers(self):
+        self.assertEqual(parse_command("Timer abbrechen")["action"], "timer_cancel")
+        self.assertEqual(parse_command("stopp den Timer")["action"], "timer_cancel")
+        self.assertEqual(parse_command("wie lange läuft der Timer noch")["action"], "timer_query")
+
+    def test_neighbours_unchanged(self):
+        self.assertEqual(parse_command("starte Fokus Timer 25 Minuten")["action"], "focus_start")
+        self.assertEqual(parse_command("spiele die Playlist Deep Focus")["action"], "control_spotify")
+        self.assertEqual(parse_command("stopp die Musik")["action"], "media_control")
+        self.assertEqual(parse_command("Nacht")["action"] != "set_timer", True)
+
+
+class TestTimerExecutor(unittest.TestCase):
+    def setUp(self):
+        from capabilities.timer import executor as timer_exec
+        self.timer_exec = timer_exec
+        # Other tests may leave fake timers in the registry: start from a clean slate.
+        with timer_exec._lock:
+            for entry in timer_exec._active.values():
+                getattr(entry["_timer"], "cancel", lambda: None)()
+            timer_exec._active.clear()
+
+    def test_cancel_latest_and_query(self):
+        te = self.timer_exec
+        te.set_timer(600, "Pizza", "de")
+        te.set_timer(300, "Tee", "de")
+        self.assertIn("noch", te.execute({"action": "timer_query", "lang": "de"})["message"])
+        msg = te.execute({"action": "timer_cancel", "lang": "de"})["message"]
+        self.assertIn("Tee", msg)               # the one started last
+        self.assertIn("1 weiterer", msg)
+        self.assertEqual([t["label"] for t in te.list_timers()], ["Pizza"])
+        te.execute({"action": "timer_cancel", "lang": "de"})
+        self.assertFalse(te.execute({"action": "timer_cancel", "lang": "de"})["success"])
+
+    def test_fire_notifies_and_plays_sound(self):
+        import time as _time
+        from unittest import mock
+        with mock.patch.object(self.timer_exec.subprocess, "run") as run, \
+             mock.patch.dict(os.environ, {"TIMER_SOUND": ""}):
+            self.timer_exec.set_timer(0, "Tee", "de")
+            _time.sleep(0.4)
+        commands = [c.args[0][0] for c in run.call_args_list]
+        self.assertIn("notify-send", commands)
+        self.assertIn("paplay", commands)
+
+    def test_sound_can_be_disabled(self):
+        from unittest import mock
+        with mock.patch.dict(os.environ, {"TIMER_SOUND": "off"}):
+            self.assertIsNone(self.timer_exec._sound_file())
+
+
+class TestLanguageDetection(unittest.TestCase):
+    def test_short_german_commands(self):
+        from shared.i18n import detect_language
+        for text in ["Timer 5 Minuten Tee", "stelle einen Timer auf 5 Minuten", "spiel Musik von Daft Punk",
+                     "Google am rechten Bildschirm", "wie viel RAM ist frei"]:
+            with self.subTest(text=text):
+                self.assertEqual(detect_language(text), "de")
+
+    def test_english_stays_english(self):
+        from shared.i18n import detect_language
+        for text in ["open firefox", "timer 5 minutes", "set a timer for 10 minutes",
+                     "open Firefox on the left monitor", "show me the weather tomorrow"]:
+            with self.subTest(text=text):
+                self.assertEqual(detect_language(text), "en")
 
 
 if __name__ == "__main__":

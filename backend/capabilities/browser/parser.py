@@ -11,7 +11,17 @@ _OPEN_RE = re.compile(
 
 _SEARCH_RE = re.compile(
     r"(?:"
+    # "suche nach X im Internet" / "search for X on the web"
     r"(?:suche?\s+(?:nach\s+)?|search\s+(?:for\s+)?).+\s+(?:im\s+internet|online|im\s+web|on\s+the\s+(?:web|internet))"
+    # "suche im Internet nach X" / "search the web for X"
+    r"|suche?\s+(?:im\s+(?:internet|web|netz)|online)\s+(?:nach\s+)?\S"
+    r"|search\s+(?:the\s+(?:web|internet)|online)\s+(?:for\s+)?\S"
+    # "google X" / "google mal X" / "google for X" — but not "Google rechts und
+    # Perplexity links" or "Google am rechten Bildschirm": any placement word
+    # means Google is a site being opened/placed, not a search.
+    r"|^\W*google(?!.*\b(?:rechts|links|rechte[nmr]?|linke[nmr]?|left|right|bildschirm|monitor|screen"
+    r"|desktop|arbeitsfläche|workspace|vollbild|fullscreen|maximiert)\b)"
+    r"(?:\s+(?:mal|bitte|nach|for))*\s+\S"
     r")",
     re.IGNORECASE,
 )

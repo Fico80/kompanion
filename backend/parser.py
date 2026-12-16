@@ -25,6 +25,11 @@ from capabilities.windows.parser import (
     parse_close_app, parse_move_window, parse_active_window_context_move,
 )
 from capabilities.browser.parser import parse_browser
+from capabilities.mail.parser import parse_mail
+from capabilities.jobs.parser import parse_jobs
+from capabilities.focus.parser import parse_focus
+from capabilities.habits.parser import parse_habit
+from capabilities.transit.parser import parse_transit
 from capabilities.screen.parser import parse_screen_vision
 
 # --- App / URL / Folder data ---
@@ -269,15 +274,24 @@ def _parse_multi_open(text: str) -> dict | None:
 
 # --- Regex fallback ---
 
+# Speech transcripts can insert a line break inside a monitor direction.
+_VOICE_LINE_WRAP = r"(?:[ \t]*\r?\n[ \t]*)?"
+_MONITOR_DIRECTIONS = ("linke", "rechte", "left", "right")
+_MONITOR_DIRECTION_PATTERN = "|".join(
+    _VOICE_LINE_WRAP.join(word) + (rf"(?:{_VOICE_LINE_WRAP}[rnms])?" if word.endswith("e") else "")
+    for word in _MONITOR_DIRECTIONS
+)
+_MONITOR_PLACEMENT = re.compile(rf"\b({_MONITOR_DIRECTION_PATTERN})\s+(monitor|bildschirm|screen)\b", re.IGNORECASE)
+
+
 def _parse_regex(text: str) -> dict:
     text_lower = text.lower().strip()
 
     monitor = None
-    monitor_pattern = r"\b(linke[rnms]?|left|rechte[rnms]?|right)\s+(monitor|bildschirm|screen)\b"
-    monitor_match = re.search(monitor_pattern, text_lower)
+    monitor_match = _MONITOR_PLACEMENT.search(text_lower)
     if monitor_match:
-        monitor = 0 if monitor_match.group(1).startswith("link") or monitor_match.group(1) == "left" else 1
-        text_lower = re.sub(monitor_pattern, "", text_lower).strip()
+        monitor = 0 if monitor_match.group(1).startswith("l") else 1
+        text_lower = _MONITOR_PLACEMENT.sub("", text_lower).strip()
     else:
         m2 = re.search(r"\b(monitor|bildschirm|screen)\s*([12])\b", text_lower)
         if m2:
@@ -298,7 +312,7 @@ def _parse_regex(text: str) -> dict:
         desktop = int(desktop_match.group(2)) - 1
 
     cleaned = text.strip()
-    cleaned = re.sub(r"\b(linke[rnms]?|left|rechte[rnms]?|right)\s+(monitor|bildschirm|screen)\b", "", cleaned, flags=re.IGNORECASE)
+    cleaned = _MONITOR_PLACEMENT.sub("", cleaned)
     cleaned = re.sub(r"\b(monitor|bildschirm|screen)\s*[12]\b", "", cleaned, flags=re.IGNORECASE)
     cleaned = re.sub(r"\b(vollbild|maximiert|maximized|full)\b", "", cleaned, flags=re.IGNORECASE)
     if layout:
@@ -416,7 +430,90 @@ def _parse_regex(text: str) -> dict:
 
 # --- Public interface ---
 
+_SEQUENCE_BOUNDARY = re.compile(
+    r'"[^"]*"|„[^“]*“|“[^”]*”|«[^»]*»|;\s*(?:(?:dann|danach|then)\b)?|,'
+    r'|\b(?:(?:und\s+)?nächster\s+befehl|(?:and\s+)?next\s+command)\b\s*:?'
+    r'|[.!?]+(?=\s)|\r?\n|\b(?:und\s+(?:dann|danach)|and\s+then|danach|then|und|and)\b',
+    re.IGNORECASE,
+)
+_COMMAND_START = re.compile(
+    r"\s*(?:(?:bitte|please)\s+)?(?:(?:ö|oe)ffnen?|open|starten?|start|launch|schlie(?:ß|ss|s)en?|close|"
+    r"beende?\w*|quit|stoppe?\w*|stop|pausiere|pause|spiel\w*|play|"
+    r"stell\w*|setz\w*|set|mach\w*|make|erhöh\w*|senk\w*|"
+    r"verschieb\w*|schieb\w*|move|wechsel\w*|switch|such\w*|search|find\w*|"
+    r"zeig\w*|show|prüf\w*|check|lies|read|frag\w*|erklär\w*|summari[sz]e|"
+    r"notier\w*|merk\w*|note|remember|speicher\w*|save|lösche?\w*|delete|"
+    r"füg\w*|add|erstell\w*|create|erinner[e]?|remind|markier\w*|ergänz\w*|append|"
+    r"übersetz\w*|translate|erledig\w*|complete|mute|unmute|sag\w*|tell|"
+    r"rückgängig|undo|was|wie|wann|welche\w*|what|how|when|which)\b",
+    re.IGNORECASE,
+)
+_FREE_TEXT_STAGES = {
+    "notiz", "kalender_neu", "wissen", "browser", "suche", "screen",
+    "mail", "spotify", "clipboard", "config_url", "config_shortcut_create", "config_shortcut_delete",
+}
+
+
+def parse_command_sequence(text: str) -> dict | None:
+    """Split strong separators or conjunctions before a new command without invoking the LLM."""
+    parts = []
+    start = 0
+    for boundary in _SEQUENCE_BOUNDARY.finditer(text):
+        separator = boundary[0].lower()
+        if separator[0] in '"„“«':
+            continue
+        following = text[boundary.end():]
+        if not following.strip():
+            continue
+        starts_command = _COMMAND_START.match(following)
+        weak_boundary = separator in (",", "und", "and", "\n", "\r\n") or separator[0] in ".!?"
+        if weak_boundary and not starts_command:
+            continue
+        clause = text[start:boundary.start()].strip().rstrip(",")
+        if not clause:
+            continue
+        parsed = _parse_single_command(clause, allow_llm=False)
+        has_free_text = (
+            parsed["_stage"] in _FREE_TEXT_STAGES
+            or parsed.get("timer_label")
+            or parsed.get("task_text")
+            or parsed.get("task_ref")
+        )
+        separator = separator.rstrip()
+        explicit_boundary = separator.startswith(";") or "befehl" in separator or "command" in separator
+        if has_free_text and not (explicit_boundary and (separator != ";" or starts_command)):
+            continue
+        if not explicit_boundary and parsed["action"] == "unknown" and not _COMMAND_START.match(clause):
+            continue
+        parts.append((clause, parsed))
+        start = boundary.end()
+
+    if not parts:
+        return None
+
+    clause = text[start:].strip()
+    parts.append((clause, _parse_single_command(clause, allow_llm=False)))
+    open_actions = {"open_app", "open_url", "open_path", "multi_open"}
+    if all(parsed["action"] in open_actions for _, parsed in parts):
+        return {
+            "action": "multi_open",
+            "parts": [item for _, parsed in parts for item in parsed.get("parts", [parsed])],
+            "lang": detect_language(text),
+            "_stage": "multi",
+        }
+    return {
+        "action": "command_sequence",
+        "parts": [{"command": command, "parsed": parsed} for command, parsed in parts],
+        "lang": detect_language(text),
+        "_stage": "multi",
+    }
+
+
 def parse_command(text: str) -> dict:
+    return parse_command_sequence(text) or _parse_single_command(text)
+
+
+def _parse_single_command(text: str, *, allow_llm: bool = True) -> dict:
     text_lower = text.lower().strip()
     command_lang = detect_language(text)
 
@@ -427,6 +524,9 @@ def parse_command(text: str) -> dict:
             for part in result.get("parts", []):
                 part.setdefault("lang", command_lang)
         return result
+
+    if re.fullmatch(r"(?:bitte\s+|please\s+)?(?:rückgängig(?: machen)?|mach das rückgängig|undo(?: that)?|revert)[.!?]*", text_lower):
+        return done({"action": "undo", "app_name": "Rückgängig" if command_lang == "de" else "Undo"}, "undo")
 
     # 0. Active-window pronoun moves must beat audio ("zurück" can mean previous track).
     active_move = parse_active_window_context_move(text_lower)
@@ -443,6 +543,16 @@ def parse_command(text: str) -> dict:
     if app_vol:
         return done(app_vol, "app_volume")
 
+    # 2a. Fokus-Timer ("starte Fokus") — after Spotify ("Playlist Deep Focus"), before the generic timer
+    focus = parse_focus(text_lower)
+    if focus:
+        return done(focus, "focus")
+
+    # 2b. Timer / Erinnerungen — before audio ("stopp den Timer") and system ("wie lange läuft der Timer")
+    timer = parse_timer(text_lower, text)
+    if timer:
+        return done(timer, "timer")
+
     # 3. Audio commands — fast regex, no LLM needed
     audio = parse_audio(text_lower)
     if audio:
@@ -458,10 +568,25 @@ def parse_command(text: str) -> dict:
     if system:
         return done(system, "system")
 
-    # 5. Timer / Erinnerungen (mit Dauer — kurzfristig)
-    timer = parse_timer(text_lower, text)
-    if timer:
-        return done(timer, "timer")
+    # 5a. Bewerbungen ("was gibt's Neues bei meinen Bewerbungen") — before mail: the answer comes from mails
+    jobs = parse_jobs(text_lower)
+    if jobs:
+        return done(jobs, "jobs")
+
+    # 5a. E-Mail ("welche neuen Mails", "was steht in der Mail von Max")
+    mail = parse_mail(text_lower, text)
+    if mail:
+        return done(mail, "mail")
+
+    # 5c. Öffis ("wann fährt die U2")
+    transit = parse_transit(text_lower)
+    if transit:
+        return done(transit, "transit")
+
+    # 5d. Gewohnheiten ("Sport erledigt") — only for known habit names, before tasks
+    habit = parse_habit(text_lower)
+    if habit:
+        return done(habit, "habit")
 
     # 5b. Aufgaben / Todos (datumsbasiert oder ohne Frist — vor Kalender)
     task = parse_task(text_lower, text)
@@ -560,7 +685,7 @@ def parse_command(text: str) -> dict:
         return done(result, "regex")
 
     # 17. LLM — fallback for unrecognized commands
-    llm_result = _parse_with_llm(text)
+    llm_result = _parse_with_llm(text) if allow_llm else None
     if llm_result:
         return done(llm_result, "llm")
 

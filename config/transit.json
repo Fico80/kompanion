@@ -1,0 +1,13 @@
+{
+  "_how_to": [
+    "Wiener Linien stops for the dashboard and voice ('wann fährt die U2').",
+    "Each stop lists RBL numbers (one per platform/direction) from",
+    "https://www.wienerlinien.at/ogd_realtime/doku/ogd/wienerlinien-ogd-haltepunkte.csv (column StopID).",
+    "'lines' limits which lines are shown at that stop (empty = all). No restart needed."
+  ],
+  "stops": [
+    {"name": "Donauspital", "rbl": [4252, 4271], "lines": ["U2"]},
+    {"name": "Trondheimgasse", "rbl": [2593, 2591], "lines": ["25"]},
+    {"name": "Seidelbastgasse", "rbl": [8560, 67], "lines": ["92A"]}
+  ]
+}

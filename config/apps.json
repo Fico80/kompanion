@@ -58,5 +58,20 @@
   "dateimanager":        {"cmd": "dolphin",        "name": "Dolphin",         "class": "dolphin",         "title": "Dolphin"},
 
   "discover":            {"cmd": "plasma-discover", "name": "Discover",       "class": "discover",        "title": "Discover"},
-  "software":            {"cmd": "plasma-discover", "name": "Discover",       "class": "discover",        "title": "Discover"}
+  "software":            {"cmd": "plasma-discover", "name": "Discover",       "class": "discover",        "title": "Discover"},
+
+  "keepassxc":           {"cmd": "keepassxc",      "name": "KeePassXC",       "class": "keepassxc",       "title": "KeePassXC"},
+  "keepass xc":          {"cmd": "keepassxc",      "name": "KeePassXC",       "class": "keepassxc",       "title": "KeePassXC"},
+  "keepass":             {"cmd": "keepassxc",      "name": "KeePassXC",       "class": "keepassxc",       "title": "KeePassXC"},
+  "keypassxc":           {"cmd": "keepassxc",      "name": "KeePassXC",       "class": "keepassxc",       "title": "KeePassXC"},
+  "keypass xc":          {"cmd": "keepassxc",      "name": "KeePassXC",       "class": "keepassxc",       "title": "KeePassXC"},
+  "keypass":             {"cmd": "keepassxc",      "name": "KeePassXC",       "class": "keepassxc",       "title": "KeePassXC"},
+  "keeper":              {"cmd": "keepassxc",      "name": "KeePassXC",       "class": "keepassxc",       "title": "KeePassXC"},
+  "kipass":              {"cmd": "keepassxc",      "name": "KeePassXC",       "class": "keepassxc",       "title": "KeePassXC"},
+  "passwörter":          {"cmd": "keepassxc",      "name": "KeePassXC",       "class": "keepassxc",       "title": "KeePassXC"},
+  "passwort":            {"cmd": "keepassxc",      "name": "KeePassXC",       "class": "keepassxc",       "title": "KeePassXC"},
+  "passwort manager":    {"cmd": "keepassxc",      "name": "KeePassXC",       "class": "keepassxc",       "title": "KeePassXC"},
+  "passwortmanager":     {"cmd": "keepassxc",      "name": "KeePassXC",       "class": "keepassxc",       "title": "KeePassXC"},
+  "passwords":           {"cmd": "keepassxc",      "name": "KeePassXC",       "class": "keepassxc",       "title": "KeePassXC"},
+  "password manager":    {"cmd": "keepassxc",      "name": "KeePassXC",       "class": "keepassxc",       "title": "KeePassXC"}
 }

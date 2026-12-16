@@ -103,6 +103,74 @@ def get_current_volume() -> str | None:
         return None
 
 
+def is_muted() -> bool:
+    try:
+        out = subprocess.run(
+            ["pactl", "get-sink-mute", "@DEFAULT_SINK@"],
+            capture_output=True, text=True, timeout=2,
+        )
+        return bool(re.search(r":\s*(yes|ja)\b", out.stdout, re.IGNORECASE))
+    except Exception:
+        return False
+
+
+_WPCTL_RE = re.compile(r"Volume:\s*([\d.]+)(\s*\[MUTED\])?")
+
+
+def get_volume_state() -> tuple[int | None, bool]:
+    """(volume %, muted) with ONE process (wpctl, PipeWire); falls back to two pactl calls.
+
+    Used by the dashboard poll, so it should stay cheap.
+    """
+    try:
+        out = subprocess.run(["wpctl", "get-volume", "@DEFAULT_AUDIO_SINK@"],
+                             capture_output=True, text=True, timeout=2)
+        m = _WPCTL_RE.search(out.stdout)
+        if out.returncode == 0 and m:
+            return round(float(m.group(1)) * 100), bool(m.group(2))
+    except (OSError, subprocess.SubprocessError, ValueError):
+        pass
+    raw = get_current_volume()
+    return (int(raw.rstrip("%")) if raw else None), is_muted()
+
+
+_MEDIA_FIELDS = ["playerName", "status", "title", "artist", "album", "mpris:artUrl", "position", "mpris:length"]
+
+
+def get_media_status() -> dict | None:
+    """Now-playing info from the active MPRIS player (Spotify, Firefox, ...), or None."""
+    fmt = "\x1f".join("{{" + f + "}}" for f in _MEDIA_FIELDS)
+    try:
+        out = subprocess.run(
+            ["playerctl", "metadata", "--format", fmt],
+            capture_output=True, text=True, timeout=2,
+        )
+    except Exception:
+        return None
+    if out.returncode != 0 or not out.stdout.strip():
+        return None
+    values = dict(zip(_MEDIA_FIELDS, out.stdout.rstrip("\n").split("\x1f")))
+
+    def _us_to_s(raw: str) -> int | None:
+        try:
+            return int(int(raw) / 1_000_000)
+        except (TypeError, ValueError):
+            return None
+
+    art = values.get("mpris:artUrl") or ""
+    return {
+        "player": values.get("playerName") or "",
+        "status": values.get("status") or "",
+        "title": values.get("title") or "",
+        "artist": values.get("artist") or "",
+        "album": values.get("album") or "",
+        # Only remote covers; file:// URLs cannot be loaded by the browser page.
+        "art_url": art if art.startswith("https://") else "",
+        "position": _us_to_s(values.get("position")),
+        "length": _us_to_s(values.get("mpris:length")),
+    }
+
+
 def execute(parsed: dict) -> dict | None:
     """Handle set_volume, media_control, set_app_volume. Returns None if action not handled."""
     action = parsed.get("action")

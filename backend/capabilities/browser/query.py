@@ -6,9 +6,18 @@ _DIRECT_URL_RE = re.compile(r"(?P<url>https?://\S+|[a-z0-9-]+(?:\.[a-z0-9-]+)+\S
 
 _PREFIX_RE = re.compile(
     r"^(?:"
-    r"zeige?\s+mir\s+|zeig\s+mir\s+|finde\s+|such(?:e)?\s+(?:nach\s+)?|"
-    r"öffne\s+(?:mir\s+)?|open\s+|show\s+me\s+|find\s+|search\s+(?:for\s+)?"
+    r"zeige?\s+mir\s+|zeig\s+mir\s+|finde\s+|"
+    r"such(?:e)?\s+(?:(?:im\s+(?:internet|web|netz)|online)\s+)?(?:nach\s+)?|"
+    r"google(?:\s+(?:mal|bitte|nach|for))*\s+|"
+    r"öffne\s+(?:mir\s+)?|open\s+|show\s+me\s+|find\s+|"
+    r"search\s+(?:(?:the\s+(?:web|internet)|online)\s+)?(?:for\s+)?"
     r")",
+    re.IGNORECASE,
+)
+
+# Phrases that only say "on the internet" and are neither query nor site hint.
+_WEB_PHRASE_RE = re.compile(
+    r"\b(?:im|in\s+the|on\s+the)\s+(?:internet|web|netz|browser)\b|\bonline\b",
     re.IGNORECASE,
 )
 
@@ -41,7 +50,7 @@ def extract_direct_url(text: str) -> str | None:
 
 
 def extract_site_hint(text: str) -> str | None:
-    match = _SITE_HINT_RE.search(text)
+    match = _SITE_HINT_RE.search(_WEB_PHRASE_RE.sub("", text))
     if not match:
         return None
     hint = match.group(1).strip().lower().rstrip(".,)")
@@ -51,9 +60,9 @@ def extract_site_hint(text: str) -> str | None:
 
 
 def clean_query(text: str) -> str:
-    query = _PREFIX_RE.sub("", text.strip())
+    query = _PREFIX_RE.sub("", text.strip().lstrip(" .,!?:;-"))
+    query = _WEB_PHRASE_RE.sub("", query)
     query = _SITE_HINT_RE.sub("", query)
-    query = re.sub(r"\b(?:im|in\s+the)\s+(?:internet|web|browser)\b", "", query, flags=re.IGNORECASE)
     query = _FILLER_RE.sub(" ", query)
     query = re.sub(r"\b(?:über|zu|about|for)\b", " ", query, flags=re.IGNORECASE)
     query = re.sub(r"\s+", " ", query).strip(" .,!?:;-")

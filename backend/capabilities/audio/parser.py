@@ -76,6 +76,15 @@ def parse_audio(text_lower: str) -> dict | None:
         n = str(parse_number(step.group(1))) if step else "10"
         return _audio_result("set_volume", f"-{n}%", f"Leiser -{n}%" if is_de else f"Quieter -{n}%")
 
+    # Resume: "spiel weiter", "spiele die Musik wieder ab", "setze die Wiedergabe fort".
+    # Must come before "next", which would otherwise claim "weiter".
+    if re.search(
+        r"\bspiele?\b.{0,30}\b(?:weiter|wieder)\b|\bplay\b.{0,20}\bagain\b"
+        r"|\bsetze?\b.{0,30}\bfort\b|\bwiedergabe\s+fortsetzen\b",
+        text_lower,
+    ):
+        return _audio_result("media_control", "play", "Abspielen" if is_de else "Play")
+
     if re.search(r"\b(nächste[rns]?|next|skip|überspringen|weiter)\b", text_lower) and \
        not re.search(r"\b(termin[e]?|kalender|woche|calendar)\b", text_lower) and \
        (re.search(r"\b(song|lied|track|musik|titel|music)\b", text_lower) or

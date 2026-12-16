@@ -195,7 +195,7 @@ def get_top_commands(limit: int = 10) -> list[dict]:
 def get_logs(limit: int = 200) -> list[dict]:
     with _conn() as conn:
         rows = conn.execute(
-            "SELECT id, ts, raw_text, action, stage, app_name, success FROM history ORDER BY ts DESC LIMIT ?",
+            "SELECT id, ts, raw_text, action, target, stage, app_name, success FROM history ORDER BY ts DESC LIMIT ?",
             (limit,),
         ).fetchall()
     return [dict(r) for r in rows]
@@ -298,6 +298,33 @@ def record_note(content: str, path: str) -> None:
     """Insert a note record into the DB including its embedding."""
     embedding = _get_embedding(content)
     _insert_note(content, path, embedding)
+
+
+def sync_note(content: str, path: str) -> None:
+    """Keep the single search record of a note file in sync after a dashboard edit.
+
+    The original creation time is kept so edits (or metadata-only changes like
+    archiving) don't make an old note count as new for "notes of the last week".
+    The embedding is only recomputed when the text actually changed.
+    """
+    with _conn() as conn:
+        rows = conn.execute("SELECT ts, content, embedding FROM notes WHERE path = ? ORDER BY ts",
+                            (path,)).fetchall()
+    if len(rows) == 1 and rows[0]["content"] == content and rows[0]["embedding"]:
+        return
+    ts = rows[0]["ts"] if rows else datetime.now().isoformat()
+    unchanged = [r["embedding"] for r in rows if r["content"] == content and r["embedding"]]
+    if unchanged:
+        embedding_json = unchanged[0]
+    else:
+        embedding = _get_embedding(content)
+        embedding_json = json.dumps(embedding) if embedding else None
+    with _conn() as conn:
+        # Also collapses legacy duplicate rows for the same file into one.
+        conn.execute("DELETE FROM notes WHERE path = ?", (path,))
+        conn.execute("INSERT INTO notes (ts, content, path, embedding) VALUES (?,?,?,?)",
+                     (ts, content, path, embedding_json))
+        conn.commit()
 
 
 def update_note_embedding(path: str, new_content: str) -> None:

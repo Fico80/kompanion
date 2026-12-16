@@ -1,7 +1,38 @@
 import re
 
+# "... auf Spotify" / "... on Spotify" only names the service and must not end
+# up in the search query.
+_SPOTIFY_SUFFIX_RE = re.compile(
+    r"\s+(?:auf|bei|in|über|mit|on|with|via)\s+spotify\s*[.!?]*\s*$",
+    re.IGNORECASE,
+)
+
+
+def _strip_spotify_suffix(text: str) -> str:
+    return _SPOTIFY_SUFFIX_RE.sub("", text).rstrip(" .!?")
+
+
+# "spiele die Musik wieder ab", "spiel weiter", "play music" name no song at all.
+# They mean "resume playback" and belong to the audio stage (media_control play).
+_GENERIC_PLAY_WORDS = {
+    "die", "das", "den", "the", "mal", "bitte", "jetzt", "doch", "einfach", "please",
+    "wieder", "weiter", "ab", "an", "again", "now", "some", "etwas", "it",
+    "musik", "music", "lied", "song", "track", "wiedergabe", "playback",
+}
+
+
+def _is_generic_resume(text_lower: str) -> bool:
+    m = re.search(r"\b(?:spiele?|play)\b(.*)", text_lower)
+    if not m:
+        return False
+    words = re.findall(r"\w+", m.group(1))
+    return all(word in _GENERIC_PLAY_WORDS for word in words)
+
 
 def parse_spotify(text_lower: str, text_original: str) -> dict | None:
+    text_lower = _strip_spotify_suffix(text_lower)
+    text_original = _strip_spotify_suffix(text_original)
+
     def _result(action, target, query=None, label="Spotify"):
         return {
             "action": action,
@@ -21,11 +52,16 @@ def parse_spotify(text_lower: str, text_original: str) -> dict | None:
                  r"|what'?s\s+playing|what\s+song\s+is\s+this|current\s+song|now\s+playing)\b", text_lower):
         return _result("query_spotify", "current", label="Aktueller Song")
 
-    # "Spiele Playlist Chill" / "Play playlist Deep Focus"
-    m = re.search(r"\b(spiele?|öffne?|starte?|play|open|start)\s+playlist\s+(.+)", text_lower)
+    # "Spiele Playlist Chill" / "Spiele die Playlist Chill" / "Play my playlist Deep Focus"
+    playlist_re = r"\b(?:spiele?|öffne?|starte?|play|open|start)\s+(?:(?:die|meine|eine|the|my|a)\s+)?playlist\s+"
+    m = re.search(playlist_re + r"(.+)", text_lower)
     if m:
-        query = re.sub(r"\b(spiele?|öffne?|starte?|play|open|start)\s+playlist\s+", "", text_original, flags=re.IGNORECASE).strip()
+        query = re.split(playlist_re, text_original, maxsplit=1, flags=re.IGNORECASE)[-1].strip()
         return _result("control_spotify", "search_playlist", query, "Playlist")
+
+    # No song named, only "play/resume" → let the audio stage handle it.
+    if _is_generic_resume(text_lower):
+        return None
 
     # "Spiele Songs von [Artist]" / "Play music by [Artist]"
     m = re.search(r"\b(spiele?\s+(?:songs?\s+von|musik\s+von|etwas\s+von)|play\s+(?:songs?\s+by|music\s+by|something\s+by|anything\s+by))\s+(.+)", text_lower)

@@ -83,12 +83,13 @@ def transcribe(audio_path):
     return resp.json().get("text", "").strip()
 
 def execute_command(text):
-    resp = requests.post(ASSISTANT_URL, json={"command": text}, timeout=10)
+    # LLM-backed answers (mail/notes summaries) can take a while on a local model.
+    resp = requests.post(ASSISTANT_URL, json={"command": text, "source": "voice"}, timeout=90)
     resp.raise_for_status()
     return resp.json()
 
 # Actions that should be spoken aloud (query responses, not "open Firefox" etc.)
-_SPEAK_ACTIONS = {"query_calendar", "query_weather", "query_system", "query_spotify", "save_note", "append_note", "clipboard_task", "query_shortcut_suggestions", "save_shortcut_sequence", "search_files", "select_item", "needs_clarification", "undo", "close_all_windows", "confirm", "add_task", "query_tasks", "complete_task", "query_notes", "voice_recall", "screen_query"}
+_SPEAK_ACTIONS = {"query_calendar", "query_weather", "query_system", "query_spotify", "save_note", "append_note", "clipboard_task", "query_shortcut_suggestions", "save_shortcut_sequence", "search_files", "select_item", "needs_clarification", "undo", "close_all_windows", "confirm", "add_task", "query_tasks", "complete_task", "query_notes", "voice_recall", "screen_query", "query_mail", "read_mail", "focus_status", "habit_query", "query_transit", "timer_query"}
 
 _ASSISTANT_NAME = r"(?:jarvis|comp|komp|companion|kompanion)"
 _SLEEP_COMMAND_RE = re.compile(
@@ -161,13 +162,52 @@ def is_sleep_command(text: str) -> bool:
     """Return True for local voice commands that should end the active session."""
     return bool(_SLEEP_COMMAND_RE.search(text.strip()))
 
+# Local control phrases ("moment", "nochmal", ...) are only honoured in short
+# utterances, otherwise any overheard sentence containing them would trigger.
+_LOCAL_COMMAND_MAX_WORDS = 6
+
+def _word_count(text: str) -> int:
+    return len(re.findall(r"\w+", text))
+
 def is_wait_command(text: str) -> bool:
     """Return True for local voice commands that should keep the session open."""
-    return bool(_WAIT_COMMAND_RE.search(text.strip()))
+    text = text.strip()
+    return _word_count(text) <= _LOCAL_COMMAND_MAX_WORDS and bool(_WAIT_COMMAND_RE.search(text))
 
 def is_repeat_command(text: str) -> bool:
     """Return True for local voice commands that should repeat a safe action."""
-    return bool(_REPEAT_COMMAND_RE.search(text.strip()))
+    text = text.strip()
+    return _word_count(text) <= _LOCAL_COMMAND_MAX_WORDS and bool(_REPEAT_COMMAND_RE.search(text))
+
+def _env_int(name: str, default: int) -> int:
+    try:
+        return int(float(os.environ.get(name, default)))
+    except (TypeError, ValueError):
+        return default
+
+# Note dictation is the one legitimate kind of long voice input.
+_DICTATION_RE = re.compile(
+    r"^\W*(?:notiz|notiere|merke(?:\s+dir)?|schreib\s+auf|ergänze|füge\s+(?:zur?|in\s+die)\s+notiz"
+    r"|(?:make|create|take|add)\s+a?\s*note|add\s+to\s+(?:my\s+)?note|append\s+to\s+(?:my\s+)?note|note\b)",
+    re.IGNORECASE,
+)
+
+def is_overheard_conversation(text: str, max_words: int | None = None) -> bool:
+    """Return True if a wake-mode transcript looks like overheard talk, not a command.
+
+    Real commands are short ("öffne Firefox auf Desktop 2"). Transcripts with many
+    words or several sentences/lines come from conversations picked up during an
+    open session and must never be executed. Note dictation is exempt.
+    """
+    if max_words is None:
+        max_words = _env_int("WAKE_MAX_COMMAND_WORDS", 25)
+    text = text.strip()
+    if not text or _DICTATION_RE.match(text):
+        return False
+    if _word_count(text) > max_words:
+        return True
+    lines = [line for line in text.splitlines() if line.strip()]
+    return len(lines) >= 3
 
 def is_recall_command(text: str) -> bool:
     """Return True for local voice commands that ask for the last transcript."""
@@ -283,6 +323,21 @@ def _load_piper_voice(model_path: str):
         _piper_cache[model_path] = PiperVoice.load(model_path)
     return _piper_cache[model_path]
 
+def _env_float(name: str) -> float | None:
+    try:
+        return float(os.environ[name]) if os.environ.get(name) else None
+    except ValueError:
+        return None
+
+def _piper_config():
+    """Speed/expressiveness from .env; None values keep the voice's own defaults."""
+    from piper import SynthesisConfig
+    return SynthesisConfig(
+        length_scale=_env_float("PIPER_LENGTH_SCALE"),
+        noise_scale=_env_float("PIPER_NOISE_SCALE"),
+        noise_w_scale=_env_float("PIPER_NOISE_W"),
+    )
+
 def speak(text: str, response_lang: str = "en"):
     """Speak text via Piper (local neural TTS). Falls back to espeak-ng."""
     lang = "de" if response_lang == "de" else "en"
@@ -301,7 +356,7 @@ def speak(text: str, response_lang: str = "en"):
             fd, tmp = tempfile.mkstemp(suffix=".wav", prefix="tts_")
             os.close(fd)
             wav_file = wave.open(tmp, "wb")
-            voice.synthesize_wav(clean, wav_file)
+            voice.synthesize_wav(clean, wav_file, syn_config=_piper_config())
             wav_file.close()
             subprocess.run(["paplay", tmp], timeout=60)
             os.remove(tmp)
@@ -1154,7 +1209,7 @@ class WakeWordThread(QThread):
     PRE_ROLL_BLOCKS = 6     # 6 x 80 ms = 480 ms pre-roll before trigger
     SESSION_TIMEOUT = 5.0  # seconds after last command execution
     LOCAL_WAIT_SECONDS = 30.0
-    MAX_BLOCKS     = int(1000 / BLOCK_MS * int(os.environ.get("MAX_RECORD_SECONDS", "300")))  # silence-driven; this is just a safety cap
+    WAKE_MAX_RECORD_SECONDS = 60.0  # longer recordings are overheard conversation (note dictation fits)
 
     def __init__(self, wake_word: str = "hey_jarvis_v0.1"):
         super().__init__()
@@ -1182,6 +1237,10 @@ class WakeWordThread(QThread):
             int(self._read_float_env("WAKE_VAD_GRACE_BLOCKS", self.WAKE_VAD_GRACE_BLOCKS)),
         )
         self.wake_debug = self._read_bool_env("WAKE_DEBUG", False)
+        # Voice commands take a few seconds. A recording that runs this long is
+        # continuous conversation, so it is discarded instead of transcribed.
+        _max_rec_secs = self._read_float_env("WAKE_MAX_RECORD_SECONDS", self.WAKE_MAX_RECORD_SECONDS)
+        self.max_record_blocks = max(10, int(_max_rec_secs * 1000 / self.BLOCK_MS))
 
     @staticmethod
     def _read_float_env(name: str, default: float) -> float:
@@ -1433,10 +1492,22 @@ class WakeWordThread(QThread):
 
                 ended     = silence_cnt >= self.silence_blocks and speech_cnt >= self.MIN_SPEECH_BLOCKS
                 no_speech = silence_cnt >= self.no_speech_blocks and speech_cnt < self.MIN_SPEECH_BLOCKS
-                too_long  = len(rec_blocks) >= self.MAX_BLOCKS
+                too_long  = len(rec_blocks) >= self.max_record_blocks
 
                 if ended or no_speech or too_long:
                     recording = False
+                    if too_long:
+                        # Continuous talk without a pause: not a command. Drop it
+                        # and fall back to wake-word mode instead of executing.
+                        print(f"[WAKE] Discarded {len(rec_blocks) * self.BLOCK_MS / 1000:.0f}s recording (conversation, not a command).")
+                        rec_blocks  = []
+                        speech_cnt  = 0
+                        silence_cnt = 0
+                        self.session_expired.emit()
+                        self.end_session(self.failed_wake_rearm_seconds)
+                        _reset_wake_model()
+                        session_was_active = False
+                        continue
                     if speech_cnt >= self.MIN_SPEECH_BLOCKS:
                         import wave
                         fd, wav_path = tempfile.mkstemp(suffix=".wav", prefix="ww_")
@@ -1468,9 +1539,10 @@ class AudioWorker(QThread):
     transcription_done = pyqtSignal(str)
     finished = pyqtSignal(bool, str, str, str, str, dict)  # success, message, transcript, parsed_summary, action, parsed
 
-    def __init__(self, audio_path, repeat_command_getter=None, last_transcript_getter=None, window_context_getter=None):
+    def __init__(self, audio_path, repeat_command_getter=None, last_transcript_getter=None, window_context_getter=None, from_wake=False):
         super().__init__()
         self.audio_path = audio_path
+        self.from_wake = from_wake  # hands-free recording: guard against overheard talk
         self.repeat_command_getter = repeat_command_getter
         self.last_transcript_getter = last_transcript_getter
         self.window_context_getter = window_context_getter
@@ -1509,6 +1581,10 @@ class AudioWorker(QThread):
                 return
 
             self.transcription_done.emit(text)
+            if self.from_wake and is_overheard_conversation(text):
+                print(f"[WAKE] Ignored overheard conversation ({_word_count(text)} words).")
+                self.finished.emit(False, "Sounded like a conversation, not a command. Ignored.", text, "Ignored", "voice_rejected", {})
+                return
             if is_sleep_command(text):
                 self.finished.emit(True, "Okay, listening only for the wake word again.", text, "Wake word mode", "voice_sleep", {})
                 return
@@ -1553,6 +1629,8 @@ class AudioWorker(QThread):
                 parsed_summary = f"Context: {parsed_summary}"
             action = parsed.get("action", "")
             result = data.get("result", {})
+            if result.get("sequence_pending"):
+                action = "command_sequence"
             success = result.get("success", False)
             msg = result.get("message", "Command executed.")
             self.finished.emit(success, msg, text, parsed_summary, action, parsed)
@@ -1588,6 +1666,7 @@ class VoiceAssistantApp:
         self.worker = None
         self.last_repeatable_command = ""
         self.last_user_transcript = ""
+        self._session_misses = 0  # consecutive "not understood" results in wake mode
         self.last_window_context = None
         self.last_window_move_back_command = ""
 
@@ -1665,6 +1744,7 @@ class VoiceAssistantApp:
             self.get_repeatable_command,
             self.get_last_user_transcript,
             self.get_window_context,
+            from_wake=True,
         )
         self.worker.transcription_done.connect(self.on_transcription_received)
         self.worker.finished.connect(self.on_process_completed)
@@ -1776,7 +1856,8 @@ class VoiceAssistantApp:
         lines.append(message)
         self.overlay.show_result(success, "\n".join(lines))
         # TTS actions: hold green until speech finishes (_speak_then_extend sets this)
-        self._result_shown_at = None if (success and action in _SPEAK_ACTIONS and self.wake_word_thread) else time.time()
+        speak_result = success and (action in _SPEAK_ACTIONS or action == "command_sequence")
+        self._result_shown_at = None if (speak_result and self.wake_word_thread) else time.time()
         if success and transcript and action not in {"voice_sleep", "voice_wait", "voice_repeat", "voice_recall"}:
             self.last_user_transcript = transcript
         if success and transcript and self._is_repeatable_action(action, parsed_summary):
@@ -1787,6 +1868,13 @@ class VoiceAssistantApp:
             forget_paused_media()  # User took explicit playback control, so stop auto-resume/pause.
 
         wt = self.wake_word_thread
+        if action == "voice_rejected":
+            self._session_misses = 0
+            if wt:
+                wt.end_session(wt.failed_wake_rearm_seconds)
+            QTimer.singleShot(1500, self.overlay.hide_overlay)
+            QTimer.singleShot(1500, resume_media_after_voice)
+            return
         if action == "voice_sleep":
             if wt:
                 wt.end_session()
@@ -1806,7 +1894,7 @@ class VoiceAssistantApp:
         if wt and success:
             self.overlay.close_timer.stop()
 
-        if success and action in _SPEAK_ACTIONS:
+        if speak_result:
             def _speak_then_extend():
                 speak(message, response_lang=(parsed or {}).get("lang", "en"))
                 self._result_shown_at = time.time()  # TTS done, start 2 s countdown to "Ready..."
@@ -1818,10 +1906,23 @@ class VoiceAssistantApp:
             threading.Thread(target=_speak_then_extend, daemon=True).start()
         else:
             if wt:
+                # Not understood: allow one retry, but a second miss in a row means
+                # we are most likely listening to a conversation, so go back to
+                # wake-word mode instead of re-opening the session forever.
+                if not success and action in ("", "unknown"):
+                    self._session_misses += 1
+                else:
+                    self._session_misses = 0
+                give_up = self._session_misses >= _env_int("WAKE_MAX_SESSION_MISSES", 2)
+
                 def _finish_wake_cycle():
                     time.sleep(0.8)
                     wt.set_busy(False)
-                    wt.extend_session()  # on error: keep session open so user can retry
+                    if give_up:
+                        self._session_misses = 0
+                        wt.end_session(wt.failed_wake_rearm_seconds)  # HUD poll hides the overlay
+                    else:
+                        wt.extend_session()  # on error: keep session open so user can retry
                 threading.Thread(target=_finish_wake_cycle, daemon=True).start()
             else:
                 resume_media_after_voice()

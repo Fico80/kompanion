@@ -40,6 +40,20 @@ def _parse_ddc_brightness(output: str) -> int | None:
     return None
 
 
+def get_brightness(monitor: int) -> int | None:
+    """Current brightness (0-100) of the left (0) or right (1) monitor, or None."""
+    if not shutil.which("ddcutil"):
+        return None
+    try:
+        out = subprocess.run(
+            ["ddcutil", *_ddc_display_args(monitor), "getvcp", "10"],
+            capture_output=True, text=True, timeout=4,
+        )
+    except subprocess.TimeoutExpired:
+        return None
+    return _parse_ddc_brightness(out.stdout) if out.returncode == 0 else None
+
+
 def set_brightness(target: str, monitor: int | None, response_lang: str = "en") -> dict:
     if not shutil.which("ddcutil"):
         msg = "ddcutil ist nicht installiert." if response_lang == "de" else "ddcutil is not installed."

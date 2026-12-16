@@ -18,6 +18,12 @@ DE_WORDS = {
     "notiz", "notizen", "übersetze", "uebersetze", "erkläre", "erklaere",
     "verbessere", "helligkeit", "wie", "viel", "nutze", "benutze", "habe", "steht",
     "was", "welche", "zeig", "mach", "zurück", "zurueck", "ja", "nein",
+    # Time units and common function words, so short commands like
+    # "Timer 5 Minuten" or "stelle einen Wecker auf 7" are recognised.
+    "minute", "minuten", "sekunde", "sekunden", "stunde", "stunden", "tag", "tage",
+    "stelle", "stell", "einen", "eine", "auf", "und", "mit", "für", "bitte", "mal",
+    "der", "die", "das", "dem", "den", "ist", "mir", "mich", "nach", "wecker",
+    "spiel", "spiele", "neue", "neuer", "aufgaben", "liste", "nächste", "nächster",
 }
 
 

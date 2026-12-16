@@ -42,9 +42,21 @@ def add_task(task_text: str, due: str | None, due_label: str | None, response_la
     return {"success": True, "message": message, "task_id": task_id}
 
 
-def query_tasks(response_lang: str = "en") -> dict:
+def _combined_open_tasks() -> list[dict]:
+    """Local + Google tasks in the same order query_tasks reads them out."""
     import memory as _mem
-    tasks = _mem.get_open_tasks()
+    try:
+        from capabilities.tasks import google
+        remote = [{"text": t["title"], "due": t["due"], "google": t} for t in (google.list_open() or [])]
+    except Exception:
+        remote = []
+    tasks = [dict(t) for t in _mem.get_open_tasks()] + remote
+    tasks.sort(key=lambda t: (t.get("due") is None, t.get("due") or ""))
+    return tasks
+
+
+def query_tasks(response_lang: str = "en") -> dict:
+    tasks = _combined_open_tasks()
     if not tasks:
         message = "Keine offenen Aufgaben. Alles erledigt!" if response_lang == "de" else "No open tasks. All done!"
         return {"success": True, "message": message}
@@ -60,23 +72,42 @@ def query_tasks(response_lang: str = "en") -> dict:
 def complete_task(parsed: dict) -> dict:
     import memory as _mem
     response_lang = lang(parsed)
+    de = response_lang == "de"
+    tasks = _combined_open_tasks()
     task = None
     if parsed.get("task_index") is not None:
-        task = _mem.get_open_task_by_index(int(parsed["task_index"]))
+        # Numbers refer to the list as read out by query_tasks (local + Google).
+        index = int(parsed["task_index"])
+        task = tasks[index - 1] if 1 <= index <= len(tasks) else None
         if task is None:
-            msg = f"Keine Aufgabe Nummer {parsed['task_index']}." if response_lang == "de" else f"No task number {parsed['task_index']}."
+            msg = f"Keine Aufgabe Nummer {index}." if de else f"No task number {index}."
             return {"success": False, "message": msg}
     else:
-        ref = (parsed.get("task_ref") or "").strip()
+        ref = (parsed.get("task_ref") or "").strip().lower()
         if not ref:
-            msg = "Welche Aufgabe soll ich abhaken?" if response_lang == "de" else "Which task should I mark as done?"
+            msg = "Welche Aufgabe soll ich abhaken?" if de else "Which task should I mark as done?"
             return {"success": False, "message": msg}
-        task = _mem.find_open_task_by_text(ref)
+        matches = [t for t in tasks if ref in t["text"].lower()]
+        task = min(matches, key=lambda t: len(t["text"])) if matches else None
         if task is None:
-            msg = f"Keine offene Aufgabe gefunden für '{ref}'." if response_lang == "de" else f"No open task found for '{ref}'."
+            msg = f"Keine offene Aufgabe gefunden für '{parsed.get('task_ref')}'." if de else f"No open task found for '{parsed.get('task_ref')}'."
             return {"success": False, "message": msg}
+
+    if "google" in task:
+        from capabilities.tasks import google
+        g = task["google"]
+        try:
+            google.set_completed(g["list_id"], g["id"], True)
+        except PermissionError:
+            msg = ("Google-Aufgaben kann ich erst abhaken, wenn du den Kalender neu verbindest."
+                   if de else "Reconnect the calendar to check off Google tasks.")
+            return {"success": False, "message": msg}
+        except Exception as exc:
+            return {"success": False, "message": f"Google Tasks: {exc}"}
+        return {"success": True, "message": f"Erledigt: {task['text']}" if de else f"Done: {task['text']}"}
+
     _mem.complete_task(task["id"])
-    msg = f"Erledigt: {task['text']}" if response_lang == "de" else f"Done: {task['text']}"
+    msg = f"Erledigt: {task['text']}" if de else f"Done: {task['text']}"
     return {"success": True, "message": msg, "task_id": task["id"]}
 
 

@@ -7,9 +7,14 @@ import requests
 from urllib.parse import urlencode
 
 REDIRECT_URI = "http://127.0.0.1:8000/calendar/callback"
+# Google Tasks: read + check off from the dashboard. Older tokens may only have the
+# read-only scope (then tasks are shown but can't be checked off until a reconnect).
+TASKS_SCOPE = "https://www.googleapis.com/auth/tasks"
+TASKS_READONLY_SCOPE = "https://www.googleapis.com/auth/tasks.readonly"
 SCOPES = " ".join([
     "https://www.googleapis.com/auth/calendar.readonly",
     "https://www.googleapis.com/auth/calendar.events",
+    TASKS_SCOPE,
 ])
 TOKEN_FILE = os.path.expanduser("~/.config/kompanion/google_calendar_tokens.json")
 AUTH_URL = "https://accounts.google.com/o/oauth2/v2/auth"
@@ -17,6 +22,7 @@ AUTH_URL = "https://accounts.google.com/o/oauth2/v2/auth"
 _pending_state: str | None = None
 TOKEN_URL = "https://oauth2.googleapis.com/token"
 API_BASE = "https://www.googleapis.com/calendar/v3"
+TASKS_API_BASE = "https://tasks.googleapis.com/tasks/v1"
 
 
 def _credentials() -> tuple[str, str]:
@@ -132,7 +138,13 @@ def is_authenticated() -> bool:
     return _load() is not None
 
 
-def request(method: str, endpoint: str, **kwargs) -> requests.Response:
+def has_scope(scope: str) -> bool:
+    """True if the stored token was granted `scope` (older tokens lack Google Tasks)."""
+    tokens = _load() or {}
+    return scope in (tokens.get("scope") or "").split()
+
+
+def request(method: str, endpoint: str, base: str = API_BASE, **kwargs) -> requests.Response:
     token = get_token()
     if not token:
         raise RuntimeError("Nicht authentifiziert.")
@@ -140,7 +152,7 @@ def request(method: str, endpoint: str, **kwargs) -> requests.Response:
     headers["Authorization"] = f"Bearer {token}"
     return requests.request(
         method,
-        f"{API_BASE}{endpoint}",
+        f"{base}{endpoint}",
         headers=headers,
         timeout=8,
         **kwargs,

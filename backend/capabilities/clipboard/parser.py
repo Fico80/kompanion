@@ -1,26 +1,33 @@
 import re
 
 
+# What the user refers to: the clipboard content. Longest alternatives first.
+_OBJ_DE = (
+    r"(?:den\s+inhalt\s+(?:der|aus\s+der)\s+zwischenablage|die\s+zwischenablage|den\s+inhalt"
+    r"|das\s+kopierte|den\s+text|das|es)"
+)
+_OBJ_EN = r"(?:the\s+clipboard|what\s+i\s+copied|the\s+text|this|it)"
+
 _CLIPBOARD_TASKS = [
-    (re.compile(r"\bübersetze?\s+(?:das|den\s+text|es)?\s*auf\s+(.+)", re.I), "translate_to"),
-    (re.compile(r"\bübersetze?\s+(?:das|den\s+text|es)?\s*ins?\s+(.+)", re.I), "translate_to"),
-    (re.compile(r"\btranslate\s+(?:this|it|the\s+text)?\s*to\s+(.+)", re.I), "translate_to"),
-    (re.compile(r"\btranslate\s+(?:this|it|the\s+text)?\s*into\s+(.+)", re.I), "translate_to"),
-    (re.compile(r"\bübersetze?\s+(?:das|den\s+text|es)\b", re.I), "translate"),
-    (re.compile(r"\btranslate\s+(?:this|it|the\s+text)\b", re.I), "translate"),
-    (re.compile(r"\bfasse?\s+(?:das|den\s+text|es|zusammen)\b", re.I), "summarize"),
+    (re.compile(rf"\bübersetze?\s+{_OBJ_DE}?\s*auf\s+(.+)", re.I), "translate_to"),
+    (re.compile(rf"\bübersetze?\s+{_OBJ_DE}?\s*ins?\s+(.+)", re.I), "translate_to"),
+    (re.compile(rf"\btranslate\s+{_OBJ_EN}?\s*to\s+(.+)", re.I), "translate_to"),
+    (re.compile(rf"\btranslate\s+{_OBJ_EN}?\s*into\s+(.+)", re.I), "translate_to"),
+    (re.compile(rf"\bübersetze?\s+{_OBJ_DE}\b", re.I), "translate"),
+    (re.compile(rf"\btranslate\s+{_OBJ_EN}\b", re.I), "translate"),
+    (re.compile(rf"\bfasse?\s+(?:{_OBJ_DE}|zusammen)\b", re.I), "summarize"),
     (re.compile(r"\bzusammenfassung\b", re.I), "summarize"),
-    (re.compile(r"\bsummariz[e]?\s+(?:this|it|the\s+text)\b", re.I), "summarize"),
+    (re.compile(rf"\bsummariz[e]?\s+{_OBJ_EN}\b", re.I), "summarize"),
     (re.compile(r"\bgive\s+me\s+a\s+summary\b", re.I), "summarize"),
-    (re.compile(r"\berkl[äa]re?\s+(?:das|den\s+text|es|mir)\b", re.I), "explain"),
-    (re.compile(r"\bwas\s+bedeutet\s+(?:das|es)\b", re.I), "explain"),
-    (re.compile(r"\bexplain\s+(?:this|it|the\s+text)\b", re.I), "explain"),
+    (re.compile(rf"\berkl[äa]re?\s+(?:{_OBJ_DE}|mir)\b", re.I), "explain"),
+    (re.compile(rf"\bwas\s+bedeutet\s+{_OBJ_DE}\b", re.I), "explain"),
+    (re.compile(rf"\bexplain\s+{_OBJ_EN}\b", re.I), "explain"),
     (re.compile(r"\bwhat\s+does\s+(?:this|it)\s+mean\b", re.I), "explain"),
-    (re.compile(r"\bverbessere?\s+(?:das|den\s+text|es)\b", re.I), "improve"),
-    (re.compile(r"\bkorrigiere?\s+(?:das|den\s+text|es)\b", re.I), "improve"),
-    (re.compile(r"\bimprove\s+(?:this|it|the\s+text)\b", re.I), "improve"),
-    (re.compile(r"\bfix\s+(?:this|it|the\s+text)\b", re.I), "improve"),
-    (re.compile(r"\brewrite\s+(?:this|it|the\s+text)\b", re.I), "improve"),
+    (re.compile(rf"\bverbessere?\s+{_OBJ_DE}\b", re.I), "improve"),
+    (re.compile(rf"\bkorrigiere?\s+{_OBJ_DE}\b", re.I), "improve"),
+    (re.compile(rf"\bimprove\s+{_OBJ_EN}\b", re.I), "improve"),
+    (re.compile(rf"\bfix\s+{_OBJ_EN}\b", re.I), "improve"),
+    (re.compile(rf"\brewrite\s+{_OBJ_EN}\b", re.I), "improve"),
 ]
 
 _LANG_ALIASES = {

@@ -111,6 +111,13 @@ def _clean_task_text(text_original: str) -> str:
     t = re.sub(r"\b(nächste[rn]?\s+woche|next\s+week)\b", "", t, flags=re.IGNORECASE)
     t = re.sub(r"\b(?:(?:am|on|next)\s+)?(?:" + "|".join(_TASK_WEEKDAYS) + r")\b", "", t, flags=re.IGNORECASE)
     t = re.sub(r"\b(?:(?:am|on|bis\s+zum)\s+)?\d{1,2}(?:st|nd|rd|th)?\s*\.?\s*(?:of\s+)?(?:" + "|".join(_TASK_MONTHS) + r")?\b", "", t, flags=re.IGNORECASE)
+    # Destination phrases ("zu meinen Aufgaben", "in die To-do-Liste", "to my tasks")
+    # name the list, not the task, so drop them as a whole before single words.
+    t = re.sub(
+        r"\b(?:zu|in|auf|zur|to|on(?:to)?)\s+(?:(?:meine[nrm]?|die|der|den|my|the)\s+)?"
+        r"(?:aufgaben(?:-?liste)?|aufgabe|to-?do-?liste|to-?dos?(?:\s+list)?|task\s*list|tasks?|liste|list)\b",
+        "", t, flags=re.IGNORECASE,
+    )
     t = re.sub(r"\b(neue[rs]?|hinzufügen?|hinzu|füge?|trage?|eintragen?|ein|erstelle?n?|merke?|notiere?|add|create|new)\b", "", t, flags=re.IGNORECASE)
     t = re.sub(r"\b(aufgabe[n]?|to-?do[s]?|task[s]?)\b", "", t, flags=re.IGNORECASE)
     t = re.sub(r"\b(als|bitte|noch|dass|ich|soll(?:te)?|please|that|i|should)\b", "", t, flags=re.IGNORECASE)
@@ -120,7 +127,7 @@ def _clean_task_text(text_original: str) -> str:
 
 
 def parse_task(text_lower: str, text_original: str) -> dict | None:
-    has_task_word = bool(re.search(r"\b(aufgaben?|to-?dos?|tasks?)\b", text_lower))
+    has_task_word = bool(re.search(r"\b(aufgaben?(?:-?liste)?|to-?dos?|tasks?)\b", text_lower))
 
     def _result(action, **extra):
         base = {"action": action, "app_name": "Aufgaben",

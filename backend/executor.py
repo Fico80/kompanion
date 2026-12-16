@@ -18,6 +18,11 @@ from capabilities.weather import executor as _weather_exec
 from capabilities.windows import executor as _windows_exec
 from capabilities.browser import executor as _browser_exec
 from capabilities.screen import executor as _screen_exec
+from capabilities.mail import executor as _mail_exec
+from capabilities.focus import executor as _focus_exec
+from capabilities.habits import executor as _habits_exec
+from capabilities.transit import executor as _transit_exec
+from capabilities.jobs import executor as _jobs_exec
 from shared.i18n import lang
 
 
@@ -25,14 +30,15 @@ from shared.i18n import lang
 
 def _run_shortcut(name: str, commands: list, response_lang: str = "en") -> dict:
     import parser as _parser
-    for cmd in commands:
-        parsed = _parser.parse_command(cmd)
+    for index, cmd in enumerate(commands):
+        if index:
+            time.sleep(0.4)
+        parsed = _parser._parse_single_command(cmd)
         result = execute_parsed_intent(parsed)
         if not result.get("success"):
             msg = (f"Fehler bei '{cmd}': {result.get('message')}" if response_lang == "de"
                    else f"Error at '{cmd}': {result.get('message')}")
             return {"success": False, "message": msg}
-        time.sleep(0.4)
     msg = (f"Shortcut '{name}': {len(commands)} Befehle ausgeführt." if response_lang == "de"
            else f"Shortcut '{name}': {len(commands)} commands executed.")
     return {"success": True, "message": msg}
@@ -61,6 +67,23 @@ def execute_parsed_intent(parsed: dict) -> dict:
 
     if action == "screen_query":
         return _screen_exec.execute(parsed)
+
+    if action in ("query_mail", "read_mail"):
+        return _mail_exec.execute(parsed)
+
+    if action in ("focus_start", "focus_stop", "focus_status"):
+        return _focus_exec.execute(parsed)
+
+    if action in ("habit_check", "habit_uncheck", "habit_query"):
+        return _habits_exec.execute(parsed)
+
+    if action == "query_transit":
+        return _transit_exec.execute(parsed)
+    if action == "query_jobs":
+        return _jobs_exec.execute(parsed)
+
+    if action in ("timer_cancel", "timer_query"):
+        return _timer_exec.execute(parsed)
 
     if action == "clipboard_task":
         return _clipboard_exec.execute(parsed)
@@ -163,12 +186,13 @@ def execute_parsed_intent(parsed: dict) -> dict:
             
         elif action == "multi_open":
             parts = parsed.get("parts", [])
-            for p in parts:
+            for index, p in enumerate(parts):
+                if index:
+                    time.sleep(0.5)
                 r = execute_parsed_intent(p)
                 if not r.get("success"):
                     msg = f"Fehler bei '{p.get('app_name', '?')}': {r.get('message')}" if response_lang == "de" else f"Error with '{p.get('app_name', '?')}': {r.get('message')}"
                     return {"success": False, "message": msg}
-                time.sleep(0.5)
             names = ", ".join(p.get("app_name", "?") for p in parts)
             msg = f"{len(parts)} Apps geöffnet: {names}" if response_lang == "de" else f"{len(parts)} apps opened: {names}"
             return {"success": True, "message": msg}
