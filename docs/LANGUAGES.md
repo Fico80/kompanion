@@ -191,7 +191,7 @@ Add parser tests in:
 
 ```text
 tests/test_parser.py
-tests/test_features.py
+tests/test_executors.py
 ```
 
 At minimum, test:
@@ -213,7 +213,7 @@ Also assert `lang == "fr"` for representative commands.
 Run:
 
 ```bash
-python3 -m unittest tests/test_parser.py tests/test_features.py
+python3 -m unittest tests/test_parser.py tests/test_executors.py
 python3 -m py_compile backend/parser.py backend/executor.py backend/main.py backend/capabilities/*/parser.py backend/capabilities/*/executor.py scripts/listener.py
 ```
 
